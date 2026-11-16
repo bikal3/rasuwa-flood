@@ -83,8 +83,8 @@ S1_POST = ("2026-08-26", "2026-09-01")
 # A second post-event look, weeks later, for the one question the event-window
 # pair cannot answer. The monsoon left only 15.2% of the ROI with a valid
 # optical pre/post pair, so wherever stage 2 fired on SAR alone there is no
-# optical opinion at all -- Z2b Ghattekhola has 7.1% usable optical pixels and
-# its figure rests almost entirely on the radar.
+# optical opinion at all -- Z2b Ghattekhola has 23.0% usable optical pixels and
+# its figure rests mostly on the radar.
 #
 # The monsoon withdraws from central Nepal at the end of September, and it
 # shows. Fraction of the ROI with a valid pre/late pair, measured at 60 m:
@@ -173,16 +173,25 @@ SPECKLE_WIN = 5
 MIN_POLY_PIXELS = 5  # drop specks when vectorising the damage mask
 
 # --- Impact zones (proposal section 4) --------------------------------------
-# (id, label, lon, lat, radius_m). Only Z1 has a coordinate stated in the
-# proposal; the rest are approximate placeholders -- refine against the imagery
-# once stage 1 has run.
+# (id, label, lon, lat, radius_m). Z1 is the proposal's own coordinate. The
+# rest are placed from HOT's OSM layers (data/hot/), checked against the
+# 12 August Sentinel-2 pass:
+#   Z2a  the dry port's yard and the densest building cluster on the terrace
+#   Z2b  HOT's washed-out "Ghatte Khola" bridge and the settlement beside it.
+#        Not OSM's Ghatte Khola waterway, which meets the river at Timure: the
+#        proposal puts Ghattekhola downstream of Timure, and the bridge agrees.
+#   Z3   OSM's "Rasuwagadhi Hydropower Dam", the headworks that flooded, not
+#        HOT's plant point 2 km south
+#   Z4   OSM's Shyaphru Bensi place node, at the Bhote Koshi-Trishuli confluence
+#   Z5   OSM's Betrawati place node
+# The earlier placeholders sat up to 1.4 km off the river, on the hillside.
 ZONES = [
     ("Z1", "Rasuwagadhi / Gyirong border", 85.3780, 28.2780, 2000),
-    ("Z2a", "Timure dry port", 85.3770, 28.2450, 1800),
-    ("Z2b", "Ghattekhola", 85.3720, 28.2220, 1500),
-    ("Z3", "Rasuwagadhi HPP 111 MW", 85.3755, 28.2700, 1500),
-    ("Z4", "Syabrubesi", 85.3310, 28.1630, 2000),
-    ("Z5", "Betrawati", 85.1830, 27.9660, 2500),
+    ("Z2a", "Timure dry port", 85.3675, 28.2555, 1800),
+    ("Z2b", "Ghattekhola", 85.3618, 28.2267, 1500),
+    ("Z3", "Rasuwagadhi HPP 111 MW", 85.3771, 28.2736, 1500),
+    ("Z4", "Syabrubesi", 85.3427, 28.1646, 2000),
+    ("Z5", "Betrawati", 85.1860, 27.9731, 2500),
 ]
 
 # --- Palette (validated diverging/sequential/status set) --------------------

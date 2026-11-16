@@ -74,9 +74,10 @@ triples the share that survives an independent look, from 19.6% to 59.1%.
 This is persistence, not attribution. The gap holds five more weeks of monsoon,
 the start of recovery and ordinary phenology, so these rates are a floor on the
 true positives and say nothing about what happened on 26 August. Z2b
-Ghattekhola, the zone whose figure rested on radar, goes from 7.1% optical
-coverage to 98.4% and confirms at only 12.8% against its own 2.3% background:
-real, and weaker than every other zone. `stage6_late.py` says why in full.
+Ghattekhola, the zone whose figure leans most on radar, goes from 23.0% optical
+coverage to 97.9% and confirms at only 7.3% against its own 5.9% background:
+barely above chance, so the late view does not back that zone's figure.
+`stage6_late.py` says why in full.
 
 Every figure here is recomputed by the pipeline into
 `web/public/data/summary.json`, `late.json` or `data/tables/`, which is what the site reads

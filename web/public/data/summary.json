@@ -147,8 +147,8 @@
    "bridges": 0,
    "bridges_washed_out": 0,
    "hydropowers": 1,
-   "buildings_destroyed": 282,
-   "roads_destroyed": 29
+   "buildings_destroyed": 372,
+   "roads_destroyed": 61
   },
   {
    "zone_id": "Z2b",
@@ -156,8 +156,8 @@
    "bridges": 1,
    "bridges_washed_out": 1,
    "hydropowers": 0,
-   "buildings_destroyed": 8,
-   "roads_destroyed": 2
+   "buildings_destroyed": 58,
+   "roads_destroyed": 17
   },
   {
    "zone_id": "Z3",
@@ -165,26 +165,26 @@
    "bridges": 2,
    "bridges_washed_out": 2,
    "hydropowers": 0,
-   "buildings_destroyed": 181,
-   "roads_destroyed": 84
+   "buildings_destroyed": 179,
+   "roads_destroyed": 79
   },
   {
    "zone_id": "Z4",
    "label": "Syabrubesi",
-   "bridges": 2,
-   "bridges_washed_out": 2,
+   "bridges": 3,
+   "bridges_washed_out": 3,
    "hydropowers": 1,
-   "buildings_destroyed": 220,
-   "roads_destroyed": 24
+   "buildings_destroyed": 243,
+   "roads_destroyed": 35
   },
   {
    "zone_id": "Z5",
    "label": "Betrawati",
-   "bridges": 3,
-   "bridges_washed_out": 3,
+   "bridges": 4,
+   "bridges_washed_out": 4,
    "hydropowers": 0,
-   "buildings_destroyed": 711,
-   "roads_destroyed": 64
+   "buildings_destroyed": 698,
+   "roads_destroyed": 55
   }
  ],
  "bridges_by_status": {
@@ -219,61 +219,61 @@
   {
    "zone_id": "Z1",
    "label": "Rasuwagadhi / Gyirong border",
-   "zone_km2": 6.432,
-   "corridor_km2": 0.936,
-   "change_km2": 0.605,
-   "flood_km2": 0.184,
-   "off_corridor_pct": 69.6,
-   "channel_len_m": 3687.0,
-   "scour_width_m": 49.9,
+   "zone_km2": 5.289,
+   "corridor_km2": 0.821,
+   "change_km2": 0.46,
+   "flood_km2": 0.148,
+   "off_corridor_pct": 67.9,
+   "channel_len_m": 2874.0,
+   "scour_width_m": 51.5,
    "note": null
   },
   {
    "zone_id": "Z2a",
    "label": "Timure dry port",
-   "zone_km2": 8.564,
-   "corridor_km2": 0.574,
-   "change_km2": 0.964,
-   "flood_km2": 0.236,
-   "off_corridor_pct": 75.5,
-   "channel_len_m": 2811.0,
-   "scour_width_m": 84.0,
+   "zone_km2": 8.325,
+   "corridor_km2": 0.914,
+   "change_km2": 0.863,
+   "flood_km2": 0.308,
+   "off_corridor_pct": 64.4,
+   "channel_len_m": 4636.0,
+   "scour_width_m": 66.4,
    "note": null
   },
   {
    "zone_id": "Z2b",
    "label": "Ghattekhola",
-   "zone_km2": 7.052,
-   "corridor_km2": 0.584,
-   "change_km2": 0.112,
-   "flood_km2": 0.036,
-   "off_corridor_pct": 68.0,
-   "channel_len_m": 4667.0,
-   "scour_width_m": 7.7,
+   "zone_km2": 7.059,
+   "corridor_km2": 0.879,
+   "change_km2": 0.431,
+   "flood_km2": 0.053,
+   "off_corridor_pct": 87.7,
+   "channel_len_m": 5860.0,
+   "scour_width_m": 9.1,
    "note": null
   },
   {
    "zone_id": "Z3",
    "label": "Rasuwagadhi HPP 111 MW",
-   "zone_km2": 7.058,
-   "corridor_km2": 1.009,
-   "change_km2": 0.651,
-   "flood_km2": 0.361,
-   "off_corridor_pct": 44.5,
-   "channel_len_m": 6147.0,
-   "scour_width_m": 58.8,
+   "zone_km2": 7.06,
+   "corridor_km2": 1.03,
+   "change_km2": 0.708,
+   "flood_km2": 0.377,
+   "off_corridor_pct": 46.8,
+   "channel_len_m": 6492.0,
+   "scour_width_m": 58.1,
    "note": null
   },
   {
    "zone_id": "Z4",
    "label": "Syabrubesi",
-   "zone_km2": 12.543,
-   "corridor_km2": 1.386,
-   "change_km2": 0.827,
-   "flood_km2": 0.444,
-   "off_corridor_pct": 46.3,
-   "channel_len_m": 7198.0,
-   "scour_width_m": 61.7,
+   "zone_km2": 12.545,
+   "corridor_km2": 1.315,
+   "change_km2": 1.121,
+   "flood_km2": 0.455,
+   "off_corridor_pct": 59.4,
+   "channel_len_m": 7813.0,
+   "scour_width_m": 58.3,
    "note": null
   },
   {
@@ -368,7 +368,7 @@
   "detected_damage": 182615,
   "corridor": 356646,
   "channel": 249047,
-  "zones": 11213,
+  "zones": 11225,
   "roi": 394
  },
  "sources": [

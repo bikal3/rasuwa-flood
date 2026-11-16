@@ -4,7 +4,7 @@
 
 Stage 2 ran on a pre/post pair with 15% usable optical coverage, so most of its
 mask is radar evidence with no optical opinion either way, and one zone (Z2b
-Ghattekhola, 7.1% usable) rests on the radar almost entirely. This stage brings
+Ghattekhola, 23.0% usable) rests mostly on the radar. This stage brings
 the first clear view of the study area -- the end-of-September monsoon
 withdrawal, see S2_LATE -- and asks whether the ground stage 2 flagged still
 looks changed five weeks later.
@@ -160,8 +160,8 @@ def main():
           f" same\n  thresholds call changed over five weeks. Read every rate above"
           " against it.")
 
-    # Per zone. Z2b is the reason this stage exists: 7.1% optical coverage in
-    # the event window means its stage 2 figure is a radar figure.
+    # Per zone. Z2b is the reason this stage exists: 23.0% optical coverage in
+    # the event window means its stage 2 figure is mostly a radar figure.
     ids = s2.zone_ids(zones, prof["transform"], det.shape)
     rows = []
     for i, z in enumerate(zones.itertuples(), start=1):

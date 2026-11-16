@@ -195,7 +195,7 @@ export const BASEMAPS = [
 export const PLACES = [
   { label: "Whole corridor", bounds: true },
   { label: "Rasuwagadhi", view: [28.278, 85.378, 14] },
-  { label: "Timure", view: [28.245, 85.377, 14] },
-  { label: "Syabrubesi", view: [28.163, 85.331, 14] },
-  { label: "Trishuli / Betrawati", view: [27.966, 85.183, 13] },
+  { label: "Timure", view: [28.2555, 85.3675, 14] },
+  { label: "Syabrubesi", view: [28.1646, 85.3427, 14] },
+  { label: "Trishuli / Betrawati", view: [27.9731, 85.186, 13] },
 ];

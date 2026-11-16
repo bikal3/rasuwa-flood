@@ -555,10 +555,18 @@ function Terrain({ s }) {
 
 /* ── Satellite detection ──────────────────────────────────────────────────── */
 
+// The zone the event pair saw least of: the one whose figure leans most on radar.
+// null without stage 6's late.json, which is optional.
+function blindZone(late) {
+  const zones = (late?.zones ?? []).filter((z) => z.zone_id !== "ROI" && z.optical_valid_event_pct != null);
+  return zones.length ? zones.reduce((a, b) => (b.optical_valid_event_pct < a.optical_valid_event_pct ? b : a)) : null;
+}
+
 function Satellites({ s }) {
   const a = s.areas;
   const v = s.validation;
   const hits = v.hits || [];
+  const blind = blindZone(s.late);
 
   return (
     <>
@@ -617,9 +625,10 @@ function Satellites({ s }) {
         <Callout kind="warn">
           <p>
             <strong>The upper catchment sat under 65–80% cloud.</strong> Those
-            pixels rest on radar alone, and one zone, Ghattekhola, has only
-            7.1% usable optical coverage. Its figure should not be quoted
-            without that caveat.
+            pixels rest on radar alone
+            {blind && <>, and one zone, {blind.label}, has only{" "}
+            {fmt(blind.optical_valid_event_pct, 1)}% usable optical coverage.
+            Its figure should not be quoted without that caveat</>}.
           </p>
         </Callout>
       </div>
@@ -672,8 +681,10 @@ function LateCheck({ s }) {
   const whole = g("stage 2 change, whole ROI");
   const zones = late.zones.filter((z) => z.zone_id !== "ROI" && z.optical_valid_event_pct != null);
   const roi = late.zones.find((z) => z.zone_id === "ROI") ?? {};
-  // The zone the event pair saw least of: the one whose figure was radar's alone.
-  const blind = zones.reduce((a, b) => (b.optical_valid_event_pct < a.optical_valid_event_pct ? b : a));
+  const blind = blindZone(late);
+  // Under 2x its own background, a zone's "confirmation" is mostly the
+  // background itself.
+  const backed = blind.detected_confirmed_pct >= 2 * blind.unflagged_confirmed_pct;
   const x = (pct) => `${fmt(pct / late.far_field_pct, 1)}×`;
   // config windows go to filterDate, whose end is exclusive: the last day in
   // the window is the day before the one written down.
@@ -726,8 +737,11 @@ function LateCheck({ s }) {
           pair saw only {fmt(blind.optical_valid_event_pct, 1)}% of, is{" "}
           {fmt(blind.optical_valid_late_pct, 1)}% visible now and confirms at{" "}
           {fmt(blind.detected_confirmed_pct, 1)}% against its own{" "}
-          {fmt(blind.unflagged_confirmed_pct, 1)}% background: real, and the
-          weakest of the {zones.length} zones.
+          {fmt(blind.unflagged_confirmed_pct, 1)}% background:{" "}
+          {backed
+            ? <>real, and the weakest of the {zones.length} zones.</>
+            : <>barely above it, so the late view does not back that zone's
+              figure.</>}
         </p>
       </Callout>
     </>
@@ -793,10 +807,11 @@ function Exposure({ s }) {
 
       <Callout kind="warn">
         <p>
-          Impact-zone coordinates beyond Rasuwagadhi are approximate; only the
-          border zone has a position stated in the study design. Treat the
-          per-zone splits as indicative of where along the valley the damage
-          concentrated, not as precise boundaries.
+          Only the border zone has a position stated in the study design; the
+          others are centred on the ground survey's own landmarks (the dry
+          port's yard, the Ghatte Khola bridge, the dam, the village nodes).
+          The circles are still circles, so treat the per-zone splits as where
+          along the valley the damage concentrated, not as boundaries.
         </p>
       </Callout>
     </>
