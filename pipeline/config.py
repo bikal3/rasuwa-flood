@@ -258,24 +258,31 @@ DEM_MIN_M = 1.0
 # OpenStreetMap Team under ODC-ODbL. Cached in data/hot/ and re-downloadable, so
 # it is gitignored like the imagery.
 HDX_DATASET = "hot_flood_npl"
-HOT_BASE = "https://production-raw-data-api.s3.amazonaws.com/ISO3/NPL"
+HOT_BASE = "https://production-raw-data-api.s3.amazonaws.com/ISO3"
 HOT = DATA / "hot"
 # Only the layers the site actually draws. Everything else in the dataset is
 # either a duplicate format or an Overture twin of an OSM layer -- the dataset
 # notes say to prefer OSM for damage work, because Overture follows its own
 # release cycle and misses mapping done during the response.
+#
+# Two prefixes, because HOT moved the OSM exports. From 20 October 2026 they
+# are re-exported under NPL_FLOOD/; the copies under NPL/ still answer but
+# froze at 2 October, so a refresh against them changes nothing, silently. The
+# three hand-curated layers (extent, bridges, hydropower) were never moved.
+# HDX's resource list is the authority if a path stops resolving:
+# https://data.humdata.org/api/3/action/package_show?id=hot_flood_npl
 HOT_LAYERS = {
-    "flood_extent": "combined/hot_flood_npl_flood_extent.geojson",
-    "aoi": "combined/hot_flood_npl_aoi.geojson",
-    "bridge_damage": "combined/hot_flood_npl_bridge_damage.geojson",
-    "hydropowers": "combined/hot_flood_npl_exposed_hydropowers.geojson",
-    "destroyed_features": "destroyed_features/hot_flood_npl_destroyed_features_osm_geojson.zip",
-    "health_facilities": "health_facilities/hot_flood_npl_health_facilities_osm_geojson.zip",
-    "education_facilities": "education_facilities/hot_flood_npl_education_facilities_osm_geojson.zip",
-    "populated_places": "populated_places/hot_flood_npl_populated_places_osm_geojson.zip",
-    "waterways": "waterways/hot_flood_npl_waterways_osm_geojson.zip",
-    "buildings": "buildings/hot_flood_npl_buildings_osm_gpkg.zip",
-    "roads": "roads/hot_flood_npl_roads_osm_gpkg.zip",
+    "flood_extent": "NPL/combined/hot_flood_npl_flood_extent.geojson",
+    "aoi": "NPL_FLOOD/combined/hot_flood_npl_aoi.geojson",
+    "bridge_damage": "NPL/combined/hot_flood_npl_bridge_damage.geojson",
+    "hydropowers": "NPL/combined/hot_flood_npl_exposed_hydropowers.geojson",
+    "destroyed_features": "NPL_FLOOD/destroyed_features/hot_flood_npl_destroyed_features_osm.geojson",
+    "health_facilities": "NPL_FLOOD/health_facilities/hot_flood_npl_health_facilities_osm.geojson",
+    "education_facilities": "NPL_FLOOD/education_facilities/hot_flood_npl_education_facilities_osm.geojson",
+    "populated_places": "NPL_FLOOD/populated_places/hot_flood_npl_populated_places_osm.geojson",
+    "waterways": "NPL_FLOOD/waterways/hot_flood_npl_waterways_osm.geojson",
+    "buildings": "NPL_FLOOD/buildings/hot_flood_npl_buildings_osm_gpkg.zip",
+    "roads": "NPL_FLOOD/roads/hot_flood_npl_roads_osm_gpkg.zip",
 }
 
 # --- Static site (stage 5) --------------------------------------------------

@@ -17,8 +17,8 @@
   }
  },
  "vintage": {
-  "generated": "2026-10-06",
-  "hot_survey": "2026-10-02"
+  "generated": "2026-11-16",
+  "hot_survey": "2026-10-20"
  },
  "validation": {
   "observed_in_corridor_pct": 90.8,
@@ -107,13 +107,13 @@
   },
   {
    "layer": "Road segments mapped",
-   "total": 2299,
+   "total": 2304,
    "in_flood_extent": 989
   },
   {
    "layer": "Road segments destroyed",
-   "total": 334,
-   "in_flood_extent": 321
+   "total": 332,
+   "in_flood_extent": 319
   },
   {
    "layer": "Health facilities",
@@ -198,13 +198,12 @@
   "Damaged": 416
  },
  "roads_by_status": {
-  "Standing": 1964,
-  "Destroyed": 334,
-  "Damaged": 1
+  "Standing": 1972,
+  "Destroyed": 332
  },
  "damaged_features_by_type": {
-  "building": 3433,
-  "road": 272,
+  "building": 3302,
+  "road": 269,
   "bridge": 68,
   "natural": 50,
   "land use": 28,
@@ -362,10 +361,10 @@
   "bridges": 15784,
   "hydropowers": 2867,
   "buildings_damaged": 1035049,
-  "roads_damaged": 160864,
+  "roads_damaged": 160407,
   "facilities": 20249,
-  "places": 20774,
-  "waterways": 359800,
+  "places": 21070,
+  "waterways": 360409,
   "detected_damage": 182615,
   "corridor": 356646,
   "channel": 249047,

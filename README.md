@@ -36,7 +36,7 @@ covers 4.51% of the study area, and the ground survey lands inside it. The surve
 response export for this event
 ([`hot_flood_npl`](https://data.humdata.org/dataset/hot_flood_npl), ODC-ODbL),
 mapped from drone, Landsat, PlanetScope and Sentinel imagery plus volunteer
-field reports, independently of anything here. Figures are from the 2 October 2026 export:
+field reports, independently of anything here. Figures are from the 20 October 2026 export:
 
 | Ground evidence (n in ROI) | In HAND corridor | In detected damage (0.41% of area) |
 | :-- | --: | --: |
