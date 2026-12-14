@@ -80,13 +80,13 @@ export const ROUTES = [
     id: "how", path: "how-it-works", group: "Understand", icon: "💡",
     label: "How it works",
     title: "How it works",
-    desc: "What a glacial lake outburst flood is, what height above the river means, and why mapping one needs both a camera satellite and a radar satellite.",
+    desc: "How falling ice and rock becomes a flood, what height above the river means, and why mapping one needs both a camera satellite and a radar satellite.",
   },
   {
     id: "glossary", path: "glossary", group: "Understand", icon: "📖",
     label: "Glossary",
     title: "Glossary",
-    desc: "Every term this site uses, in plain language: GLOF, HAND, backscatter, change detection, base rate.",
+    desc: "Every term this site uses, in plain language: debris flood, HAND, backscatter, change detection, base rate.",
   },
   {
     id: "method", path: "method", group: "Reference", icon: "📋",

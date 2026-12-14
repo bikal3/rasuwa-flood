@@ -20,6 +20,10 @@ import { DATA, href } from "./base.js";
  * written into this file, so the prose cannot drift from the pipeline.
  */
 
+/** Who says what set the flood off. This pipeline cannot: its cloud mask drops
+ *  snow and ice, so the source is outside anything it measures. */
+const CAUSE_URL = "https://unu.edu/sites/default/files/2026-12/The%202026%20Rasuwa-Bhotekoshi%20Disaster.pdf";
+
 const KB = (b) => (b < 1024 ? "<1 kB" : `${Math.round(b / 1024)} kB`);
 
 /** "26 August 2026", from the event's own ISO date rather than written twice. */
@@ -47,7 +51,7 @@ function Home({ s }) {
       <PageHead
         kicker={`${eventDate(s)} · Rasuwa, Nepal`}
         title="The flood the terrain already knew about"
-        lede="A glacial lake above Langtang Lirung emptied in an afternoon and took a border crossing, a highway and most of two villages with it. This site is what the flood did, and how far you could have predicted it from the shape of the land alone."
+        lede="Ice and rock broke off a glacier in the Langtang range and became a flood that took a border crossing, a highway and most of two villages with it. This site is what the flood did, and how far you could have predicted it from the shape of the land alone."
       />
 
       <Callout kind="alert">
@@ -84,9 +88,13 @@ function Home({ s }) {
       <div className="prose">
         <h2>What happened</h2>
         <p>
-          On {eventDate(s)} a mass of ice and rock came off Langtang Lirung, high
-          above the Nepal–China border, and released the meltwater ponded behind
-          it. What came down the Lende Khola was not a swollen river. It was a{" "}
+          On the morning of {eventDate(s)} ice and rock broke away from a glacier
+          on the northern side of the Langtang range and fell into the Lhende
+          Khola, about 20 km upstream of the border at Rasuwagadhi. It was{" "}
+          <a href={CAUSE_URL}>not a glacial lake outburst</a>, as this site
+          first said: some of the ice melted on the way down, and the mass picked
+          up water, sediment and boulders as it went. What reached the border was
+          not a swollen river. It was a{" "}
           <strong>debris flood</strong>: water carrying so much rock and
           sediment that it behaves more like wet concrete than like water, and
           destroys accordingly.
@@ -133,7 +141,7 @@ function Home({ s }) {
       <h2>Explore</h2>
       <div className="cards">
         <ExploreCard id="how" title="💡 How it works"
-          text="What a glacial lake outburst is, what height above the river means, and why this needs two different satellites." />
+          text="How falling ice and rock becomes a flood, what height above the river means, and why this needs two different satellites." />
         <ExploreCard id="terrain" title="⛰️ Terrain corridor"
           text="The finding: a corridor drawn from elevation alone holds almost every recorded loss." />
         <ExploreCard id="compare" title="🛰️ Before & after"
@@ -172,13 +180,15 @@ function How({ s }) {
       />
 
       <div className="cols explainers">
-      <Explain q="Why a glacial lake bursting is worse than heavy rain">
+      <Explain q="How falling ice and rock becomes a flood">
         <p>
-          Glaciers leave behind loose ridges of rubble, and meltwater ponds
-          behind them. That dam is gravel and ice, not concrete. A rockfall into
-          the lake, an ice avalanche, or simply the ridge soaking through can
-          open it, and when it opens the lake does not drain over days. It
-          leaves in minutes.
+          No lake burst here. According to the{" "}
+          <a href={CAUSE_URL}>United Nations University's report</a>, ice and
+          rock came loose at more than 5,000 m and fell into the valley of the
+          Lhende Khola. Impact and friction melted part of the ice, and the mass
+          took up wet sediment and river water as it moved, until it was flowing
+          rather than falling. Exactly how the slope failed is still an open
+          question.
         </p>
         <p>
           The wave picks up everything loose on the way down: boulders, gravel,
@@ -186,8 +196,8 @@ function How({ s }) {
           funnelling the flow instead of letting it spread out. What arrives at a
           village 40 km downstream is a wall of moving rock, which is why the
           damage here is scouring and burial rather than the soaking you would
-          expect from a river in flood. Nepal has hundreds of these lakes and
-          they are growing as the ice retreats.
+          expect from a river in flood. It also means watching glacial lakes is
+          not enough: a slope with no lake on it can do this too.
         </p>
       </Explain>
 
@@ -305,7 +315,8 @@ function Glossary({ s }) {
         lede="Every term this site uses, in plain language."
       />
       <DefList items={[
-        ["GLOF", "Glacial lake outburst flood. A lake dammed by glacial rubble or ice fails, and empties in minutes rather than days."],
+        ["Ice-rock avalanche", "A mass of glacier ice and rock that breaks off a mountain and falls. Melting ice and river water can turn it into a debris flood, which is what happened here."],
+        ["GLOF", "Glacial lake outburst flood. A lake dammed by glacial rubble or ice fails, and empties in minutes rather than days. This event was not one, though early reports called it that."],
         ["Debris flood", "Water carrying so much rock and sediment that it moves and destroys more like wet concrete than like a river."],
         ["DEM", "Digital elevation model: a grid where every cell holds the height of the ground. Here, SRTM at 30 m."],
         ["HAND", `Height Above Nearest Drainage. How far a cell sits above the river it drains into, rather than above sea level. The corridor on this site is everything within ${s.event.hand_max_m} m of a channel draining at least ${s.event.min_drainage_km2} km².`],
@@ -834,7 +845,7 @@ function Method({ s }) {
       />
 
       <DefList items={[
-        ["Event", `${eventDate(s)}, glacial lake outburst and debris flood`],
+        ["Event", `${eventDate(s)}, ice-rock avalanche and debris flood`],
         ["Study area", `${roi[0]}–${roi[2]}° E, ${roi[1]}–${roi[3]}° N · ${fmt(a["ROI area"], 0)} km²`],
         ["Instruments", "Sentinel-2 L2A · Sentinel-1 GRD · SRTM GL1 (30 m)"],
         ["Ground truth", `${int(surveyed)} buildings, ${int(s.roads_by_status.Standing + s.roads_by_status.Destroyed)} road segments, ${int(bridges)} bridges`],
