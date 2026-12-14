@@ -54,11 +54,28 @@ def test_side_valleys_are_the_background():
     change[2, :2] = True                # 2 of 20 side cells
     change[4] = True                    # must not count anywhere
 
-    m = s4.main_river_scores(observed, change, corridor, main, pixel_area=1e6)
+    # The survey never looked at the last five columns.
+    seen = np.ones((5, 10), bool)
+    seen[:, 5:] = False
+    observed &= seen
+
+    m = s4.main_river_scores(observed, change, corridor, main, seen, pixel_area=1e6)
     assert m["detected_km2"] == 8 and m["side_valley_detected_km2"] == 2, m
-    assert m["detected_inside_observed_pct"] == 100.0, m
+    assert m["surveyed_detected_km2"] == 5 and m["upstream_detected_km2"] == 3, m
+    # 5 observed of the 7 corridor detections it could see, not of all 10.
+    assert m["all_rivers_inside_observed_pct"] == 71.4, m
     assert m["change_rate_pct"] == 40.0 and m["side_valley_change_rate_pct"] == 10.0, m
     assert m["net_of_side_valleys_km2"] == 6.0, m      # (0.4 - 0.1) * 20 cells
+
+
+def test_the_slider_byte_means_what_the_mask_means():
+    # The page tests `byte <= h`; the pipeline tests `hand <= h`. Same answer or
+    # the page contradicts the published figures at 50 m.
+    hand = np.array([0.0, 0.2, 50.0, 50.1, 150.0, 150.1, np.nan])
+    b = s4.encode_height(hand)
+    assert b.tolist() == [0, 1, 50, 51, 150, 255, 255], b
+    for h in range(s4.TEST_MAX_M + 1):
+        assert ((b <= h) == (hand <= h)).all(), h
 
 
 if __name__ == "__main__":

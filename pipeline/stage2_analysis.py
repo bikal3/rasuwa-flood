@@ -20,6 +20,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import rasterio
+from rasterio.warp import transform as transform_coords
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -189,6 +190,14 @@ def vectorize(mask, transform, crs, pixel_area, min_pixels=cfg.MIN_POLY_PIXELS):
         return gdf
     gdf["area_m2"] = gdf.area
     return gdf[gdf["area_m2"] >= min_pixels * pixel_area].reset_index(drop=True)
+
+
+def surveyed(transform, shape_, crs):
+    """Rows the ground survey reaches: everything south of SURVEY_NORTH."""
+    x, y = transform_coords("EPSG:4326", crs, *[[v] for v in cfg.SURVEY_NORTH])
+    out = np.zeros(shape_, bool)
+    out[int((~transform * (x[0], y[0]))[1]):] = True
+    return out
 
 
 def zone_ids(zones, transform, shape_):

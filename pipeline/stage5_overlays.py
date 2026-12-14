@@ -101,7 +101,7 @@ SENSORS = (
 )
 
 
-def to_web_mercator(arr, profile):
+def to_web_mercator(arr, profile, resampling=Resampling.bilinear):
     """Reproject a float stack to EPSG:3857. -> (stack, transform, (w, h))"""
     transform, w, h = calculate_default_transform(
         profile["crs"], WEB_CRS, profile["width"], profile["height"],
@@ -115,7 +115,7 @@ def to_web_mercator(arr, profile):
             src_transform=profile["transform"], src_crs=profile["crs"],
             src_nodata=np.nan,
             dst_transform=transform, dst_crs=WEB_CRS, dst_nodata=np.nan,
-            resampling=Resampling.bilinear,
+            resampling=resampling,
         )
     return out, transform, (w, h)
 

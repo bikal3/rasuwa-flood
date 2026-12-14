@@ -256,11 +256,25 @@ MIN_DRAINAGE_KM2 = 8.0
 # affected plateau ends at ~50 m, so a 30 m cut was slicing through the middle of
 # the signal. Re-read that table after changing the ROI or the thresholds.
 HAND_MAX_M = 50.0
-# Where the flood joined the river this study follows: the Rasuwagadhi border
-# crossing, (lon, lat). Stage 3 walks the drainage downstream from here to find
-# the main river, as opposed to every side valley that also drains 8 km2. Known
-# the day a flood is reported, so using it borrows nothing from the survey.
-MAIN_RIVER_HEAD = (85.3780, 28.2780)
+# Where the flood entered the drainage, (lon, lat). Stage 3 walks downstream from
+# here to find the river that flooded, as opposed to every side valley that also
+# drains 8 km2, and counts flood damage only within HAND_MAX_M of it.
+#
+# From UNU-INWEH's December 2026 brief (doi 10.53328/INB26KAU001): ice and rock
+# fell from the north side of the Langtang range into the Lhende Khola about 20 km
+# upstream of Rasuwagadhi. This is the point 20 km up the channel, on the tributary
+# that climbs south to the Langtang range; the main stem at 20 km heads away from
+# it. The change mask shows the same route, and was on screen when this was
+# picked, so change along that reach agrees with the brief but is not a blind test
+# of it. Nothing here comes from the survey.
+#
+# It was the border crossing at first, which was wrong and not harmlessly so: it
+# filed 1.1 km2 of the flood's own path under "side valleys", because the survey
+# stops at the border and so could not object.
+MAIN_RIVER_HEAD = (85.4995, 28.3085)
+# The survey's area of interest ends here, just past the border crossing. North
+# of it no detection can be confirmed or denied, so none is scored against it.
+SURVEY_NORTH = (85.378, 28.2825)
 # SRTM voids and the reprojection collar come back as 0 m. Nothing in Rasuwa is
 # at sea level, so anything below this is not ground.
 DEM_MIN_M = 1.0

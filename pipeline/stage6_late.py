@@ -28,7 +28,7 @@ Two asymmetries to carry into any reading of the numbers:
 - The late pair is in practice a dNDVI test. The scene-wide dMNDWI offset is
   negative here -- the rivers are lower in October than in August -- so "new
   water" almost never clears its threshold against a monsoon pre-window. Of the
-  5,607 confirmed pixels inside the stage 3 damage, 67 are dMNDWI alone.
+  5,287 confirmed pixels inside the stage 3 damage, 64 are dMNDWI alone.
 
 Reads   data/raster/s2_pre.tif, s2_late.tif        (stage 1)
         data/derived/change_stack.tif              (stage 2, for the event pair)
@@ -135,11 +135,15 @@ def main():
             (ch["dNDVI"] > cfg.T_DNDVI) | (ch["dMNDWI"] > cfg.T_DMNDWI), False)
     sar_only = det & ~spectral_then
     far = hand > FAR_FIELD_M
+    seen = s2.surveyed(prof["transform"], det.shape, prof["crs"])
 
     groups = [
         ("stage 3 flood damage", flood),
         ("  of it, optical at the time", flood & spectral_then),
         ("  of it, radar alone", flood & sar_only),
+        ("  of it, where the survey looked", flood & seen),
+        ("  of it, upstream of the survey", flood & ~seen),
+        ("side-valley change, not counted", det & (hand <= cfg.HAND_MAX_M) & ~flood),
         ("stage 2 change, whole ROI", det),
         ("  of it, radar alone", det & sar_only),
         (f"unflagged ground, HAND <= {cfg.HAND_MAX_M:.0f} m", ~det & (hand <= cfg.HAND_MAX_M)),

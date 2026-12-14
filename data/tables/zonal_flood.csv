@@ -1,7 +1,7 @@
 zone_id,label,zone_km2,corridor_km2,change_km2,flood_km2,off_corridor_pct,channel_len_m,scour_width_m,note
-Z1,Rasuwagadhi / Gyirong border,5.289,0.821,0.46,0.148,67.9,2874.0,51.5,
-Z2a,Timure dry port,8.325,0.914,0.863,0.308,64.4,4636.0,66.4,
-Z2b,Ghattekhola,7.059,0.879,0.431,0.053,87.7,5860.0,9.1,
-Z3,Rasuwagadhi HPP 111 MW,7.06,1.03,0.708,0.377,46.8,6492.0,58.1,
-Z4,Syabrubesi,12.545,1.315,1.121,0.455,59.4,7813.0,58.3,
+Z1,Rasuwagadhi / Gyirong border,5.289,0.228,0.46,0.068,85.2,1024.0,66.4,
+Z2a,Timure dry port,8.325,0.668,0.863,0.26,69.9,2765.0,93.9,
+Z2b,Ghattekhola,7.059,0.686,0.431,0.049,88.6,3185.0,15.4,
+Z3,Rasuwagadhi HPP 111 MW,7.06,0.798,0.708,0.337,52.5,3743.0,90.0,
+Z4,Syabrubesi,12.545,0.982,1.121,0.437,61.0,4274.0,102.2,
 Z5,Betrawati,,,,,,,,outside raster

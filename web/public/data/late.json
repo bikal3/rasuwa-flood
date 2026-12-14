@@ -13,20 +13,38 @@
   {
    "group": "stage 3 flood damage",
    "sub": false,
-   "n": 9482,
-   "confirmed_pct": 59.1
+   "n": 6266,
+   "confirmed_pct": 84.4
   },
   {
    "group": "of it, optical at the time",
    "sub": true,
-   "n": 7091,
-   "confirmed_pct": 64.1
+   "n": 4592,
+   "confirmed_pct": 93.5
   },
   {
    "group": "of it, radar alone",
    "sub": true,
-   "n": 2391,
-   "confirmed_pct": 44.5
+   "n": 1674,
+   "confirmed_pct": 59.3
+  },
+  {
+   "group": "of it, where the survey looked",
+   "sub": true,
+   "n": 4154,
+   "confirmed_pct": 84.8
+  },
+  {
+   "group": "of it, upstream of the survey",
+   "sub": true,
+   "n": 2112,
+   "confirmed_pct": 83.5
+  },
+  {
+   "group": "side-valley change, not counted",
+   "sub": false,
+   "n": 3216,
+   "confirmed_pct": 10.0
   },
   {
    "group": "stage 2 change, whole ROI",

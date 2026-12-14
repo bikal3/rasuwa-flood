@@ -19,6 +19,8 @@ Reads   data/hot/*                             downloaded here; --refresh re-fet
 
 Writes  web/public/data/*.geojson              layers the React app draws
         web/public/data/summary.json           every number the site quotes
+        web/public/data/height_test.json,      the "test it yourself" page: buildings
+                        height.png             and ground by height above the river
         data/tables/validation.csv             detection vs observed extent
         data/tables/exposure.csv               what sits inside the flood extent
 
@@ -50,11 +52,15 @@ import numpy as np
 import pandas as pd
 import rasterio
 import requests
+from PIL import Image
 from rasterio import features
+from rasterio.warp import Resampling, transform_bounds
 from scipy.ndimage import distance_transform_edt
 from shapely.geometry import box
 
 import config as cfg
+import stage2_analysis as s2
+import stage5_overlays as s5
 
 WGS84 = "EPSG:4326"
 NEPAL_LON = (80.0, 89.0)        # anything outside this is not a Nepali longitude
@@ -185,6 +191,7 @@ def validate(hot):
     with rasterio.open(cfg.DERIVED / "damage_mask.tif") as src:
         change = src.read(1).astype(bool)
         transform, shape_, crs = src.transform, src.shape, src.crs
+        profile = src.profile
     with rasterio.open(cfg.DERIVED / "flood_damage.tif") as src:
         detected = src.read(1).astype(bool)
     hand = read_band(cfg.DERIVED / "terrain.tif", "hand_m")
@@ -194,9 +201,14 @@ def validate(hot):
     observed = rasterize_to(extent, transform, shape_)
     with np.errstate(invalid="ignore"):
         corridor = np.isfinite(hand) & (hand <= cfg.HAND_MAX_M)
+        river = read_band(cfg.DERIVED / "terrain.tif", "river_height_m") <= cfg.HAND_MAX_M
 
-    # The ROI only covers the top of HOT's corridor, so every rate below is
-    # computed inside the overlap and nowhere else.
+    # The ROI only covers the top of HOT's corridor, and HOT stops at the border
+    # inside it. Every rate against the observed extent is computed where both
+    # exist and nowhere else.
+    seen = s2.surveyed(transform, shape_, crs)
+    if (observed & ~seen).any():
+        raise SystemExit("The survey now reaches past SURVEY_NORTH; move it in config.py.")
     n = observed.sum()
     rows = [
         {"metric": "ROI area", "km2": raster_area(np.isfinite(hand), pixel_area),
@@ -209,7 +221,7 @@ def validate(hot):
         {"metric": "stage 2 change, inside ROI",
          "km2": raster_area(change, pixel_area), "note": "thresholds only"},
         {"metric": "stage 3 flood damage, inside ROI",
-         "km2": raster_area(detected, pixel_area), "note": "thresholds ∩ HAND corridor"},
+         "km2": raster_area(detected, pixel_area), "note": "thresholds ∩ corridor along the main river"},
         {"metric": "stage 3 HAND corridor, inside ROI",
          "km2": raster_area(corridor, pixel_area), "note": f"HAND ≤ {cfg.HAND_MAX_M:.0f} m"},
     ]
@@ -222,10 +234,10 @@ def validate(hot):
     # And of the water HOT observed, how much did the thresholds flag as changed?
     recall_ch = 100.0 * (observed & change).sum() / max(n, 1)
     recall_det = 100.0 * (observed & detected).sum() / max(n, 1)
-    # Base rate: what share of the ROI is observed flood at all. Anything above
+    # Base rate: what share of the surveyed ROI is observed flood at all. Anything above
     # this is the detection doing better than pointing at random ground.
-    base = 100.0 * n / max(np.isfinite(hand).sum(), 1)
-    precision = 100.0 * (observed & detected).sum() / max(detected.sum(), 1)
+    base = 100.0 * n / max((np.isfinite(hand) & seen).sum(), 1)
+    precision = 100.0 * (observed & detected).sum() / max((detected & seen).sum(), 1)
 
     scores = {
         "observed_in_corridor_pct": round(contained, 1),
@@ -235,12 +247,13 @@ def validate(hot):
         "observed_share_of_roi_pct": round(base, 2),
         "precision_vs_base_rate": round(precision / base, 1) if base else None,
         "iou_pct": round(100.0 * (observed & detected).sum()
-                         / max((observed | detected).sum(), 1), 1),
+                         / max((observed | (detected & seen)).sum(), 1), 1),
     }
     for k, v in scores.items():
         rows.append({"metric": k, "km2": None, "note": v})
 
-    masks = {"corridor": corridor, "detected": detected, "change": change}
+    masks = {"corridor": corridor, "river": river, "detected": detected,
+             "all_rivers": change & corridor, "change": change}
     hits = []
     hit_rate(hot["buildings"][hot["buildings"]["status"].eq("Destroyed")],
              masks, transform, shape_, crs, "Destroyed buildings", hits)
@@ -267,16 +280,8 @@ def validate(hot):
              masks, transform, shape_, crs, "Standing roads", controls)
     scores["controls"] = controls
 
-    # The corridor again, on the main river alone. Side valleys pass the same
-    # 8 km2 test, and a detection there is change this flood did not make.
-    main = read_band(cfg.DERIVED / "terrain.tif", "main_river") == 1
-    m = main_river_scores(observed, change, corridor, main, pixel_area)
-    pair = []
-    for g, label in ((hot["buildings"][hot["buildings"]["status"].eq("Destroyed")],
-                      "Destroyed buildings"), (standing, "Standing buildings")):
-        hit_rate(g, {"corridor": corridor & main, "detected": detected & main},
-                 transform, shape_, crs, label, pair)
-    scores["main_river"] = m | {"hits": pair}
+    scores["main_river"] = m = main_river_scores(
+        observed, change, corridor, river, seen, pixel_area)
 
     # Is HAND better than just measuring distance? Widen a plain buffer round
     # the same channels until it holds as many destroyed buildings as the
@@ -312,39 +317,106 @@ def validate(hot):
     print(pd.DataFrame(controls).to_string(index=False))
     print("\nMain river only")
     print("\n".join(f"  {k:<32}{v}" for k, v in m.items()))
-    print(pd.DataFrame(pair).to_string(index=False))
     print(f"\nPlain distance buffer: {scores.get('distance_buffer')}")
+    write_height_test(hot, hand, observed, profile)
     return pd.DataFrame(rows), scores
 
 
-def main_river_scores(observed, change, corridor, main, pixel_area):
+def main_river_scores(observed, change, corridor, river, seen, pixel_area):
     """The corridor split into the main river and its side valleys. -> dict
 
-    Two estimates of how much of the detection is this flood's, because neither
-    is right alone. `inside_observed_km2` counts detections the survey mapped as
-    flooded, and misses any the survey did. `net_of_side_valleys_km2` charges the
-    main river the rate the same thresholds fire on side-valley floors, which is
-    the fair background: same landform, same farming, same weather, no flood. The
-    far field stage 3 uses is steep high ground, and changes a third as often.
+    `net_of_side_valleys_km2` is the estimate of how much of the detection is this
+    flood's: the river's own change rate less the rate on side-valley floors,
+    which are the fair background, being the same landform with the same weather
+    and no flood.
+
+    `seen` is where the survey looked. Agreement with it is scored there only.
+    The river upstream of it is reported by change rate instead: if that reach
+    did not flood it should look like the side valleys, and it does not.
+
+    `all_rivers_*` is the mask without the main-river cut, kept so the site can
+    say what the cut was worth.
     """
-    detected = change & corridor
-    trunk, side = corridor & main, corridor & ~main
+    side = corridor & ~river
+    up, down = river & ~seen, river & seen
     km2 = lambda m: round(float(m.sum()) * pixel_area / 1e6, 2)
     pct = lambda a, b: round(100.0 * float(a.sum()) / max(int(b.sum()), 1), 1)
-    side_rate = change[side].mean() if side.any() else 0.0
-    trunk_rate = change[trunk].mean() if trunk.any() else 0.0
+    rate = lambda m: float(change[m].mean()) if m.any() else 0.0
     return {
-        "corridor_km2": km2(trunk),
-        "detected_km2": km2(detected & main),
-        "side_valley_detected_km2": km2(detected & ~main),
-        "observed_in_corridor_pct": pct(observed & trunk, observed),
-        "detected_inside_observed_pct": pct(detected & main & observed, detected & main),
-        "change_rate_pct": round(100.0 * float(trunk_rate), 1),
-        "side_valley_change_rate_pct": round(100.0 * float(side_rate), 1),
-        "inside_observed_km2": km2(detected & observed),
+        "corridor_km2": km2(river),
+        "detected_km2": km2(change & river),
+        "change_rate_pct": round(100.0 * rate(river), 1),
+        "surveyed_detected_km2": km2(change & down),
+        "surveyed_change_rate_pct": round(100.0 * rate(down), 1),
+        "upstream_detected_km2": km2(change & up),
+        "upstream_change_rate_pct": round(100.0 * rate(up), 1),
         "net_of_side_valleys_km2": round(
-            max(float(trunk_rate - side_rate), 0.0) * float(trunk.sum()) * pixel_area / 1e6, 2),
+            max(rate(river) - rate(side), 0.0) * float(river.sum()) * pixel_area / 1e6, 2),
+        "side_valley_detected_km2": km2(change & side),
+        "side_valley_change_rate_pct": round(100.0 * rate(side), 1),
+        "all_rivers_detected_km2": km2(change & corridor),
+        "all_rivers_inside_observed_pct": pct(change & corridor & observed,
+                                              change & corridor & seen),
     }
+
+
+def cells(gdf, transform, shape_, crs):
+    """Grid cell of each feature's representative point. -> (rows, cols, inside)"""
+    inv = ~transform
+    rc = [inv * (p.x, p.y) for p in gdf.to_crs(crs).geometry.representative_point()]
+    rows = np.array([int(r) for _, r in rc], dtype=int)
+    cols = np.array([int(c) for c, _ in rc], dtype=int)
+    return rows, cols, (rows >= 0) & (rows < shape_[0]) & (cols >= 0) & (cols < shape_[1])
+
+
+TEST_MAX_M = 150        # top of the site's height slider
+
+
+def encode_height(hand):
+    """HAND as one byte per pixel, rounded up so `byte <= h` is `hand <= h` for
+    every whole-metre h. 255 is out of the slider's range, or not ground."""
+    with np.errstate(invalid="ignore"):
+        ok = np.isfinite(hand) & (hand <= TEST_MAX_M)
+    return np.where(ok, np.ceil(np.where(ok, hand, 0)), 255).astype("uint8")
+
+
+def write_height_test(hot, hand, observed, profile):
+    """The site's "move the line yourself" page: every surveyed building with its
+    height above the river, and that height as an image the page can threshold."""
+    transform, crs = profile["transform"], profile["crs"]
+    b = hot["buildings"][hot["buildings"]["status"].isin(["Destroyed", "Standing"])]
+    rows, cols, inside = cells(b, transform, hand.shape, crs)
+    b, rows, cols = b[inside], rows[inside], cols[inside]
+    pts = b.geometry.representative_point()
+    h = np.where(np.isfinite(hand[rows, cols]), np.ceil(hand[rows, cols] * 10) / 10, 999)
+    buildings = [[round(p.x, 5), round(p.y, 5), round(float(v), 1), int(s == "Destroyed")]
+                 for p, v, s in zip(pts, h, b["status"])]
+
+    # Only the valley the buildings are in: 1 km of margin round them.
+    m = int(1000 / transform.a)
+    win = rasterio.windows.Window.from_slices(
+        (max(rows.min() - m, 0), min(rows.max() + m, hand.shape[0])),
+        (max(cols.min() - m, 0), min(cols.max() + m, hand.shape[1])))
+    crop = profile | {"height": win.height, "width": win.width,
+                      "transform": rasterio.windows.transform(win, transform)}
+    out, t, (w, ht) = s5.to_web_mercator(
+        hand[win.toslices()][None].astype("float32"), crop, Resampling.nearest)
+    Image.fromarray(encode_height(out[0]), "L").save(
+        cfg.SITE_DATA / "height.png", optimize=True)
+    west, south, east, north = transform_bounds(
+        s5.WEB_CRS, WGS84, *rasterio.transform.array_bounds(ht, w, t))
+
+    with np.errstate(invalid="ignore"):
+        within = [hand <= x for x in range(TEST_MAX_M + 1)]
+    (cfg.SITE_DATA / "height_test.json").write_text(json.dumps({
+        "max_m": TEST_MAX_M,
+        "bounds": [[round(south, 6), round(west, 6)], [round(north, 6), round(east, 6)]],
+        "area_pct": [round(100 * float(x.mean()), 2) for x in within],
+        "observed_pct": [round(100 * float((x & observed).sum() / observed.sum()), 1)
+                         for x in within],
+        "buildings": buildings}, separators=(",", ":"), allow_nan=False))
+    print(f"  height_test.json {len(buildings)} buildings, height.png {w}x{ht}, "
+          f"{(cfg.SITE_DATA / 'height.png').stat().st_size / 1024:.0f} kB")
 
 
 def hit_rate(gdf, masks, transform, shape_, crs, label, out):
@@ -358,14 +430,7 @@ def hit_rate(gdf, masks, transform, shape_, crs, label, out):
     """
     if gdf.empty:
         return
-    g = gdf.to_crs(crs)
-    inv = ~transform
-    rows, cols = [], []
-    for pt in g.geometry.representative_point():
-        c, r = inv * (pt.x, pt.y)
-        rows.append(int(r)); cols.append(int(c))
-    rows, cols = np.array(rows), np.array(cols)
-    inside = (rows >= 0) & (rows < shape_[0]) & (cols >= 0) & (cols < shape_[1])
+    rows, cols, inside = cells(gdf, transform, shape_, crs)
     if not inside.any():
         return
     rows, cols = rows[inside], cols[inside]

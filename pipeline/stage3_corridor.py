@@ -5,8 +5,8 @@
 Stage 2 applies the proposal's thresholds everywhere in the ROI, so a hillslope
 landslide, a harvested terrace and a shifted cloud edge all score the same as the
 debris flood. A debris flood cannot do that: it is confined to ground the river
-can reach. Stage 3 derives that ground from the DEM and intersects it with stage
-2's mask.
+can reach. Stage 3 derives that ground from the DEM, along every river, and then
+intersects stage 2's mask with the part of it along the one that flooded.
 
 Reads   data/raster/dem.tif, data/vector/zones.shp    (stage 1)
         -- the DEM covers ROI + DEM_PAD_KM; flow is routed over all of it
@@ -14,10 +14,11 @@ Reads   data/raster/dem.tif, data/vector/zones.shp    (stage 1)
         data/derived/damage_mask.tif                 (stage 2)
 
 Writes  data/derived/terrain.tif              filled_dem, fill_m, drainage_km2, hand_m,
-                                              main_river
+                                              river_height_m
         data/derived/channel.shp|.geojson     the drainage network
         data/derived/corridor.shp|.geojson    the valley floor, HAND <= threshold
-        data/derived/flood_damage.tif         uint8, stage 2 mask AND corridor
+        data/derived/flood_damage.tif         uint8, stage 2 mask AND the corridor
+                                              along the main river
         data/derived/flood_damage_polygons.shp|.geojson
         data/tables/zonal_flood.csv
         data/tables/change_vs_hand.csv
@@ -170,26 +171,34 @@ def height_above_drainage(filled, recv, channel, order):
     return filled - np.array(ref).reshape(filled.shape)
 
 
-def main_river_ground(recv, channel, order, head):
-    """Cells whose nearest drainage is the river downstream of `head`. -> bool array
+def main_river(filled, recv, channel, order, head):
+    """The river downstream of `head`, and height above it. -> (bool, m) arrays
 
     The corridor follows every channel over MIN_DRAINAGE_KM2, and most of those
-    are side valleys this flood never entered. This says which is which. Same
-    lowest-first pass as height_above_drainage, carrying a flag instead of a
-    height. `head` is a flat index and must be a channel cell.
+    are side valleys this flood never entered. This is HAND again with one river
+    for the drainage network, NaN where the ground drains somewhere else.
+
+    Height above *this* river, not "nearest channel is this river": a flood backs
+    up into the mouths of its side streams, and ground there is nearest to the
+    side stream while standing a few metres above the main one. Cutting by nearest
+    channel dropped 85 destroyed buildings for that reason alone.
+
+    `head` is a flat index and must be a channel cell.
     """
-    r, ch = recv.tolist(), channel.ravel().tolist()
-    if not ch[head]:
+    r = recv.tolist()
+    if not channel.ravel()[head]:
         raise SystemExit("The main-river head is not on a channel; check MAIN_RIVER_HEAD.")
-    on = [False] * len(r)
+    river = [False] * len(r)
     i = head
-    while not on[i]:                    # an outlet receives itself, which ends it
-        on[i] = True
+    while not river[i]:                 # an outlet receives itself, which ends it
+        river[i] = True
         i = r[i]
+    drains = river.copy()
     for i in order.tolist():
-        if not ch[i]:
-            on[i] = on[r[i]]
-    return np.array(on).reshape(channel.shape)
+        drains[i] = drains[i] or drains[r[i]]
+    river = np.array(river).reshape(channel.shape)
+    height = height_above_drainage(filled, recv, river, order)
+    return river, np.where(np.array(drains).reshape(channel.shape), height, np.nan)
 
 
 def channel_steps(channel, recv, pixel):
@@ -214,7 +223,9 @@ def corridor_from_dem(elev, pixel, head=None):
     """DEM -> the ground a river can reach. -> {name: unpadded array}
 
     `head` is an optional (row, col) near the top of the main river. It snaps to
-    the largest channel within HEAD_SNAP_M and adds a `main_river` layer.
+    the largest channel within HEAD_SNAP_M and adds the main river: its
+    `river_height_m`, the `river` ground within HAND_MAX_M of it, and its own
+    `river_step_m`.
     """
     e = pad(elev, np.nan)
     valid = np.isfinite(e) & (e >= cfg.DEM_MIN_M)
@@ -245,8 +256,12 @@ def corridor_from_dem(elev, pixel, head=None):
         top, left = max(r0 - n, 0), max(c0 - n, 0)
         near = drainage[top:r0 + n + 1, left:c0 + n + 1]
         dr, dc = np.unravel_index(near.argmax(), near.shape)
-        main["main_river"] = unpad(main_river_ground(
-            recv, channel, order, int((top + dr) * e.shape[1] + left + dc)))
+        line, height = main_river(filled, recv, channel, order,
+                                  int((top + dr) * e.shape[1] + left + dc))
+        with np.errstate(invalid="ignore"):
+            main = {"river_height_m": unpad(height),
+                    "river": unpad(height <= cfg.HAND_MAX_M),
+                    "river_step_m": unpad(channel_steps(line, recv, pixel))}
     return main | {k: unpad(v) for k, v in (
         ("filled_dem", filled), ("fill_m", filled - e),
         ("drainage_km2", drainage), ("hand_m", hand),
@@ -289,7 +304,7 @@ def hand_profile(hand, change):
 # --- Zonal ------------------------------------------------------------------
 
 def zonal_flood(zones, ids, change, flood, t, pixel_area):
-    corridor, step = t["corridor"], t["step_m"]
+    corridor, step = t["river"], t["river_step_m"]
     rows = []
     for i, z in enumerate(zones.itertuples(), start=1):
         sel = ids == i
@@ -311,7 +326,7 @@ def zonal_flood(zones, ids, change, flood, t, pixel_area):
         # a water threshold would want. A 20-60 m whitewater river in a gorge is
         # rough, mixed-pixel, and foreshortened against bright banks. So this
         # column is flood-damage area per metre of channel, the disturbed swath
-        # (50-84 m at Z1/Z2a/Z3/Z4), and a widening ratio derived from it would
+        # (15 m at Z2b, 94-128 m at Z2a/Z3/Z4), and a widening ratio derived from it would
         # be measuring the swath against nothing.
         length = float(step[sel].sum())
         rows.append({
@@ -365,10 +380,10 @@ def map_flood(change, flood, hs, zones, extent, out):
         ax.imshow(layer, extent=extent)
     s2._zones(ax, zones)
     ax.set_xlim(extent[0], extent[1]); ax.set_ylim(extent[2], extent[3])
-    s2._frame(ax, "Change confined to the flood corridor",
-              "stage 2 detections split by whether the river can reach them")
-    for colour, label in ((cfg.CRITICAL, "In corridor: flood damage"),
-                          (cfg.SERIES_1, "Off corridor: rejected")):
+    s2._frame(ax, "Change confined to the main river",
+              "stage 2 detections split by whether the river that flooded can reach them")
+    for colour, label in ((cfg.CRITICAL, "Within reach: flood damage"),
+                          (cfg.SERIES_1, "Hillslopes and side valleys: rejected")):
         ax.scatter([], [], marker="s", s=60, color=colour, label=label)
     leg = ax.legend(loc="lower left", frameon=True, fontsize=8.5)
     leg.get_frame().set_edgecolor(cfg.GRID); leg.get_frame().set_facecolor(cfg.SURFACE)
@@ -472,27 +487,23 @@ def main():
           f"({100 * corridor.mean():.1f}% of ROI) at HAND ≤ {cfg.HAND_MAX_M:.0f} m; "
           f"the fill reconstructed {100 * (t['fill_m'][corridor] > 1).mean():.0f}% of it")
 
-    flood = change & corridor
+    # The corridor is every river, because that is what terrain can say before
+    # anything happens. The damage is one river's, because one river flooded.
+    river = t["river"]
+    flood = change & river
     kept = 100 * flood.sum() / max(change.sum(), 1)
     print(f"  stage 2 change {change.sum() * pixel_area / 1e6:.2f} km²  ->  "
           f"flood damage {flood.sum() * pixel_area / 1e6:.2f} km²  "
-          f"({kept:.0f}% kept, {100 - kept:.0f}% was off-corridor)")
+          f"({kept:.0f}% kept, {100 - kept:.0f}% was off the main river)")
+    print(f"  main river: {river.sum() * pixel_area / 1e6:.2f} km² of the corridor, "
+          f"{t['river_step_m'].sum() / 1000:.1f} km of channel")
 
     profile_df, far = hand_profile(t["hand_m"], change)
     profile_df.to_csv(cfg.TABLES / "change_vs_hand.csv", index=False)
     print(profile_df.to_string(index=False))
-    # Every landform carries some false-positive rate. The far field is a low bar,
-    # though: valley floors with no flood change three times as often, which is
-    # what stage 4's main_river_scores() charges instead.
-    in_rate = flood.sum() / max(corridor.sum(), 1)
-    excess = max(in_rate - far, 0.0) * corridor.sum() * pixel_area / 1e6
-    print(f"  corridor runs {in_rate / far:.1f}x the far-field change rate; "
-          f"{excess:.2f} km² above that floor. Not all of it is this flood: "
-          "stage 4 splits off the side valleys")
-
     print("Writing layers")
     s2.write_stack({k: t[k].astype("float32")
-                    for k in ("filled_dem", "fill_m", "drainage_km2", "hand_m", "main_river")},
+                    for k in ("filled_dem", "fill_m", "drainage_km2", "hand_m", "river_height_m")},
                    profile, cfg.DERIVED / "terrain.tif")
     with rasterio.open(cfg.DERIVED / "flood_damage.tif", "w",
                        **cfg.gtiff_profile(profile, 1, "uint8", 0)) as dst:

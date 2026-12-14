@@ -158,13 +158,28 @@ def test_main_river_is_the_one_below_the_head():
     twin = 3000.0 - DOWN * yy + SIDE * np.minimum(abs(xx - CHANNEL_COL), abs(xx - other))
     # Three cells off the channel on purpose: a map coordinate has to snap.
     t = s3.corridor_from_dem(twin, PIXEL, head=(100, CHANNEL_COL + 3))
-    main, row = t["main_river"], 150
+    river, row = t["river"], 150
 
     assert t["corridor"][row, other], "the second valley should be corridor too"
-    assert main[row, FLOOR].all(), "the flooded valley floor is not main river"
-    assert not main[row, other - REACH:other + REACH + 1].any(), "the other valley is"
-    assert not main[60, CHANNEL_COL + 5], "ground upstream of the head is main river"
-    assert "main_river" not in s3.corridor_from_dem(valley(), PIXEL)
+    assert river[row, FLOOR].all(), "the flooded valley floor is not main river"
+    assert not river[row, other - REACH:other + REACH + 1].any(), "the other valley is"
+    assert not river[60, CHANNEL_COL + 5], "ground upstream of the head is main river"
+    assert not (river & ~t["corridor"]).any(), "main river reaches outside the corridor"
+    assert "river" not in s3.corridor_from_dem(valley(), PIXEL)
+
+
+def test_a_side_stream_mouth_belongs_to_the_main_river():
+    """Ground beside a tributary, low over the main river, floods with it."""
+    yy, xx = np.mgrid[0:N, 0:N]
+    main = 3000.0 - DOWN * yy + SIDE * abs(xx - CHANNEL_COL)
+    # A side valley joining from the east at row 120, climbing 2 m per cell.
+    side = 3000.0 - DOWN * 120 + 2.0 * (xx - CHANNEL_COL) + SIDE * abs(yy - 120)
+    t = s3.corridor_from_dem(np.where(xx > CHANNEL_COL, np.minimum(main, side), main),
+                             PIXEL, head=(20, CHANNEL_COL))
+    assert t["channel"][120, CHANNEL_COL + 15], "the side stream is not a channel"
+    assert t["river"][120, CHANNEL_COL + 15], "its mouth, 30 m up, was cut off"
+    assert not t["river"][120, CHANNEL_COL + 60], "120 m up the side stream was kept"
+    assert t["corridor"][120, CHANNEL_COL + 60], "the full corridor should still have it"
 
 
 if __name__ == "__main__":
