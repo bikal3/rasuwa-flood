@@ -59,6 +59,12 @@ export const ROUTES = [
     desc: "Satellite imagery of the same ground before and after the flood, optical and radar, on a draggable divider.",
   },
   {
+    id: "test", path: "test-it", group: "Explore data", icon: "🎚️",
+    label: "Test it yourself",
+    title: "Test it yourself",
+    desc: "Move a height limit up and down the valley and see how many destroyed and standing buildings it catches.",
+  },
+  {
     id: "terrain", path: "terrain", group: "Analysis", icon: "⛰️",
     label: "Terrain corridor",
     title: "Terrain corridor",

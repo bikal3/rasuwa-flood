@@ -60,7 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Keyboard users get past ten navigation links in one stop. */
+/* Keyboard users get past eleven navigation links in one stop. */
 .skip {
   position: absolute; left: -9999px; top: 0; z-index: 200;
   background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: 0 0 var(--radius) 0;
@@ -615,3 +615,35 @@ footer p { margin: .4rem 0; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ── Test it yourself ────────────────────────────────────────────────────── */
+
+.hctl {
+  position: sticky; top: 0; z-index: 30;   /* above Leaflet's panes once isolated below */
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem;
+  background: var(--paper); border-bottom: 1px solid var(--line);
+  padding: .8rem 0; margin-top: 1.2rem;
+}
+.hctl output { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 4.4ch; text-align: center; }
+.hctl input { flex: 1 1 16rem; height: 32px; accent-color: var(--brand); cursor: pointer; margin: 0; align-self: center; }
+.hctl button {
+  font: inherit; font-size: .85rem; color: var(--brand); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: .35rem .7rem; align-self: center;
+}
+.hctl button:disabled { color: var(--ink-faint); cursor: default; }
+
+.hmap { position: relative; height: 540px; isolation: isolate; border-radius: var(--radius); overflow: hidden; }
+.hground { image-rendering: pixelated; }
+
+.hkey { display: flex; gap: 1.2rem; margin: 0 0 .2rem; font-size: .86rem; color: var(--ink-soft); }
+.hkey i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: .45rem; vertical-align: middle; }
+.hcurve svg { display: block; width: 100%; height: auto; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hcurve text { font-family: var(--sans); font-size: 12px; fill: var(--ink-soft); }
+.hcurve text.now { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.hcurve path { fill: none; stroke-width: 2; }
+.hcurve circle { stroke: var(--paper); stroke-width: 2; }
+.hcurve .grid { stroke: var(--line-soft); }
+.hcurve .used { stroke: var(--ink-faint); stroke-dasharray: 3 4; }
+.hcurve .now { stroke: var(--ink); stroke-width: 1.5; }
+.hcurve text.now { stroke: none; }
+@media (max-width: 900px) { .hmap { height: 420px; } .hctl { padding-left: 2.6rem; } }

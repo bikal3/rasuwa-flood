@@ -8,7 +8,7 @@
  * drops a layer, or emits a NaN that JSON.parse rejects, this fails here instead
  * of rendering a blank page in someone's browser.
  *
- * The site is ten static pages that share one bundle and differ only by the
+ * The site is eleven static pages that share one bundle and differ only by the
  * data-page attribute build.mjs stamps on them, so every page is loaded the way
  * a browser loads it -- from its own URL, at its own directory depth, resolving
  * its own relative paths. A page whose base is wrong fetches nothing and is
@@ -105,7 +105,7 @@ async function load(route, settleMs = 700) {
 
 const pages = {};
 for (const route of ROUTES) {
-  const heavy = ["home", "map", "compare"].includes(route.id);
+  const heavy = ["home", "map", "compare", "test"].includes(route.id);
   const p = await load(route, heavy ? 2200 : 500);
   pages[route.id] = p;
   const at = `[${route.id}]`;
@@ -294,8 +294,18 @@ async function exists(p) {
   want(pages.terrain.root.querySelectorAll(".bar-row").length >= 6, "[terrain] a bar chart is missing");
   want(pages.terrain.text.includes(`${summary.validation.controls[0].in_corridor_pct.toFixed(1)}%`),
     "[terrain] does not quote the standing-building control");
-  want(pages.satellites.text.includes(`${summary.validation.main_river.side_valley_detected_km2.toFixed(1)} km²`),
-    "[satellites] does not say how much of the detection is side valley");
+  want(pages.satellites.text.includes(`${summary.validation.main_river.net_of_side_valleys_km2.toFixed(1)} km²`),
+    "[satellites] does not quote the detection net of its background");
+
+  // The slider opens on the pipeline's own threshold, so it has to open on the
+  // pipeline's own figures: a rounding slip in either file shows up here.
+  const t = pages.test;
+  want(t.root.querySelector('input[type="range"]')?.value === String(summary.event.hand_max_m),
+    "[test] the slider does not open on HAND_MAX_M");
+  for (const h of [summary.validation.hits[0], summary.validation.controls[0]]) {
+    want(t.text.includes(`${h.in_corridor_pct.toFixed(1)}%of ${h.n_in_roi}`),
+      `[test] opens on a different figure from the published ${h.target}`);
+  }
   want(pages.terrain.root.querySelector("table"), "[terrain] evidence table is missing");
   want(pages.satellites.root.querySelectorAll(".bar-row").length >= 8,
     "[satellites] is missing a bar chart");
@@ -429,7 +439,7 @@ for (const id of ["map", "compare"]) {
   for (const r of ROUTES) {
     const file = path.join(r.path || ".", "index.html");
     const head = await readFile(path.join(site, file), "utf8");
-    // Decoded, not raw: four of the ten titles contain "&", so this asserts the
+    // Decoded, not raw: four of the eleven titles contain "&", so this asserts the
     // build escaped them and that they survive the round trip. &amp; last.
     const meta = (k, attr = "property") =>
       head.match(new RegExp(`<meta ${attr}="${k}" content="([^"]*)"`))?.[1]

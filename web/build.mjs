@@ -92,7 +92,7 @@ await writePages();
 
 /**
  * 404.html, which Cloudflare Pages serves for any URL that is not one of the
- * ten. Its own template rather than the shared one: it renders without the
+ * eleven. Its own template rather than the shared one: it renders without the
  * bundle and links absolutely, both explained in the file. All it needs from
  * here is the list of pages, so that a route added to ROUTES appears on it.
  */
@@ -113,8 +113,8 @@ await writeFile(
 /**
  * sitemap.xml and robots.txt.
  *
- * Ten pages is small enough to list by hand and exactly the size that goes
- * stale when someone adds an eleventh, so both come off ROUTES like everything
+ * Eleven pages is small enough to list by hand and exactly the size that goes
+ * stale when someone adds a twelfth, so both come off ROUTES like everything
  * else. No <lastmod>: the only date available here is the build's, which
  * changes on every deploy whether or not the page did, and a sitemap that
  * claims everything changed today is worth less than one that claims nothing.

@@ -1,5 +1,6 @@
 import MapView from "./MapView.jsx";
 import SwipeMap from "./SwipeMap.jsx";
+import HeightTest from "./HeightTest.jsx";
 import {
   Bars, Callout, DefList, Explain, Figcap, Metric, PageHead, Table, fmt, int,
   longDate,
@@ -144,6 +145,8 @@ function Home({ s }) {
           text="How falling ice and rock becomes a flood, what height above the river means, and why this needs two different satellites." />
         <ExploreCard id="terrain" title="⛰️ Terrain corridor"
           text="The finding: a corridor drawn from elevation alone holds almost every recorded loss." />
+        <ExploreCard id="test" title="🎚️ Test it yourself"
+          text="Move the height limit and see which destroyed and standing buildings it catches." />
         <ExploreCard id="compare" title="🛰️ Before & after"
           text="The Trishuli at Betrawati on 12 and 27 August, on a draggable divider." />
         <ExploreCard id="exposure" title="👥 Damage & exposure"
@@ -450,6 +453,46 @@ function Compare({ s }) {
           <a href={href("map")}>flood map</a> spans; places outside it get no
           button above, because a button that flies you off the overlay is a trap.
           Imagery: European Union, Copernicus Sentinel-2, processed here.
+        </p>
+      </Callout>
+    </>
+  );
+}
+
+/* ── Test it yourself ─────────────────────────────────────────────────────── */
+
+function Test({ s }) {
+  return (
+    <>
+      <PageHead
+        kicker="Explore data"
+        title="Where would you draw the line?"
+        lede="A flood reaches low ground first. Pick how high above the river counts as in danger, and see which buildings your line would have caught."
+      />
+      <HeightTest start={s.event.hand_max_m} />
+
+      <h2>What to look for</h2>
+      <div className="prose">
+        <p>
+          Set the line too low and it misses buildings the flood destroyed. Set it
+          too high and it takes in most of the ones that survived, along with a
+          lot of ground nobody needed to worry about. The gap between the two
+          curves is how well height alone tells them apart.
+        </p>
+        <p>
+          You may find a height that does slightly better than{" "}
+          {s.event.hand_max_m} m. This project does not use it, because{" "}
+          {s.event.hand_max_m} m was chosen from where{" "}
+          <a href={href("satellites")}>satellite change drops off</a>, not from
+          the buildings. Picking the line that best fits these buildings
+          and then scoring it on them would prove nothing.
+        </p>
+      </div>
+      <Callout kind="alert">
+        <p>
+          <strong>This is one past flood, not a safety map.</strong> A building
+          outside the line is not safe, and another flood could rise higher. The
+          survey also mapped only buildings within about 200 m of this flood.
         </p>
       </Callout>
     </>
@@ -1117,6 +1160,7 @@ export default {
   glossary: Glossary,
   map: FloodMap,
   compare: Compare,
+  test: Test,
   terrain: Terrain,
   satellites: Satellites,
   exposure: Exposure,
