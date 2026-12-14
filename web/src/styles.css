@@ -212,7 +212,7 @@ code {
    wide window is put in a column rather than fenced into the middle of an empty
    one. Collapses to a single column below about 60rem of content width. */
 .cols {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(27rem, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(27rem, 100%), 1fr));
   gap: .5rem 3rem; align-items: start;
 }
 .cols > * > h2:first-child, .cols > h2:first-child { margin-top: 0; }
