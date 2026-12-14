@@ -27,9 +27,10 @@ history: `git show 3f629c2:Rasuwa_Nepal_China_Flood_Project_Proposal.md`.
 
 Stage 2 flags **29.5 km²** of change in 1,966 polygons across the 1,006 km²
 study rectangle. Confining it to ground the river can reach leaves **4.2 km²**
-of flood damage in 290 polygons, a continuous ribbon down the Bhote Koshi rather
-than a scatter over the hillslopes; charging that the far-field false-positive
-rate leaves **3.3 km²** attributable to the flood.
+of change in 290 polygons, along the valley floors rather than scattered over the
+hillslopes. Not all of it is this flood: 2.6 km² lies
+along side valleys, and what can be credited to the event is **1.2 to 1.7 km²**
+(see [the controls](#the-controls)).
 
 The corridor comes from a 30 m elevation model and nothing else: no imagery. It
 covers 4.51% of the study area, and the ground survey lands inside it. The survey is HOT's
@@ -49,6 +50,31 @@ Only 29.5% of the observed extent is flagged because most of it is river channel
 that was already water on 25 August, where a *change* detector correctly finds
 nothing. Read concentration instead: 40.9% of detections land inside observed
 water against a 0.57% base rate, **71×**.
+
+### The controls
+
+Every village here is near a river, so the table above needs the other half: the
+buildings the survey found still standing, all within 200 m of the flood.
+
+| Buildings (n in ROI) | In HAND corridor | In detected damage |
+| :-- | --: | --: |
+| Destroyed (800) | **96.2%** | **54.9%** |
+| Standing (379) | 12.9% | 1.6% |
+
+A plain distance buffer round the same channels, widened to 152 m so it holds
+the same 96.2% of destroyed buildings, takes in 23.0% of the standing ones.
+Height above the river separates them better than distance from it.
+
+The corridor follows every channel, and most did not flood. On the main river
+below Rasuwagadhi, **95.3%** of detections fall inside the observed extent,
+against 40.9% for the whole corridor, at the cost of covering 43.9% of destroyed
+buildings instead of 54.9%. Side-valley floors change at 6.5%, not the far
+field's 2.0%; charging the main river that rate leaves 1.2 km², and 1.7 km² of
+all detections fall inside the observed extent.
+
+The flood began as an ice-rock avalanche, not a glacial lake outburst
+([UNU-INWEH, December 2026](https://unu.edu/sites/default/files/2026-12/The%202026%20Rasuwa-Bhotekoshi%20Disaster.pdf)).
+Nothing here measures the source: the cloud mask drops snow and ice.
 
 ### The post-monsoon check
 
