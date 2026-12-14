@@ -463,6 +463,8 @@ function Terrain({ s }) {
   const v = s.validation;
   const hits = v.hits || [];
   const lift = fmt(hits[0]?.in_corridor_pct / hits[0]?.corridor_base_pct, 0);
+  const [stood] = v.controls;
+  const buffer = v.distance_buffer;
 
   return (
     <>
@@ -529,6 +531,40 @@ function Terrain({ s }) {
         </Callout>
       </div>
 
+      <h2>What about the buildings left standing?</h2>
+      <p>
+        Every village here is near a river, so a corridor could hold most of the
+        destroyed buildings just by holding most of the buildings. The survey
+        also records what survived, which settles it.
+      </p>
+      <div className="cols">
+        <div>
+          <Bars
+            rows={[
+              { label: `Destroyed (${int(hits[0].n_in_roi)})`, value: hits[0].in_corridor_pct, colour: C.red },
+              { label: `Standing (${int(stood.n_in_roi)})`, value: stood.in_corridor_pct, colour: C.muted },
+            ]}
+            max={100}
+          />
+          <Figcap>
+            Share of destroyed and standing buildings inside the terrain
+            corridor. The survey stops 200 m from the water, so the standing ones
+            are near misses, not houses on distant hillsides.
+          </Figcap>
+        </div>
+        {buffer && (
+          <Callout>
+            <p>
+              <strong>Height does better than distance.</strong> A plain strip{" "}
+              {int(buffer.radius_m)} m either side of the same rivers catches as
+              many destroyed buildings, but takes in{" "}
+              {fmt(buffer.standing_pct, 1)}% of the standing ones, against{" "}
+              {fmt(stood.in_corridor_pct, 1)}% for the corridor.
+            </p>
+          </Callout>
+        )}
+      </div>
+
       <Table
         caption={<><b>Ground evidence against the derived masks,</b> inside the study rectangle.</>}
         cols={[
@@ -578,6 +614,8 @@ function Satellites({ s }) {
   const v = s.validation;
   const hits = v.hits || [];
   const blind = blindZone(s.late);
+  const river = v.main_river;
+  const [stood] = v.controls;
 
   return (
     <>
@@ -595,7 +633,7 @@ function Satellites({ s }) {
         <Metric value={`${fmt(v.precision_vs_base_rate, 0)}×`}
                 label={`better than the ${fmt(v.observed_share_of_roi_pct, 2)}% base rate`} />
         <Metric value={`${fmt(a["stage 3 flood damage, inside ROI"], 1)} km²`}
-                label="detected flood damage inside the study rectangle" />
+                label="flagged inside the corridor, side valleys included" />
       </div>
 
       <Explain q="In plain English: why “29.5% flagged” is not “70% missed”">
@@ -629,8 +667,9 @@ function Satellites({ s }) {
           />
           <Figcap>
             Share covered by the detected-damage mask, which occupies{" "}
-            {fmt(hits[0]?.detected_base_pct, 2)}% of the study area, an
-            eightieth of the terrain corridor above it.
+            {fmt(hits[0]?.detected_base_pct, 2)}% of the study area. Of the{" "}
+            {int(stood.n_in_roi)} buildings the survey found still standing, it
+            covers {fmt(stood.in_detected_pct, 1)}%.
           </Figcap>
         </div>
         <Callout kind="warn">
@@ -655,9 +694,41 @@ function Satellites({ s }) {
           ["Observed flood extent (ground survey)", a["HOT observed flood extent, inside ROI"]],
           ["HAND corridor", a["stage 3 HAND corridor, inside ROI"]],
           ["Change, thresholds only", a["stage 2 change, inside ROI"]],
-          ["Flood damage, confined to the corridor", a["stage 3 flood damage, inside ROI"]],
+          ["Change confined to the corridor", a["stage 3 flood damage, inside ROI"]],
+          ["of which on the main river", river.detected_km2],
         ].map(([k, val]) => ({ k, v: fmt(val, 2) }))}
       />
+
+      <h2>How much of it was this flood?</h2>
+      <div className="prose">
+        <p>
+          Less than the corridor total. The corridor follows every river that
+          drains {s.event.min_drainage_km2} km², and{" "}
+          <strong>{fmt(river.side_valley_detected_km2, 1)} km²</strong> of the{" "}
+          {fmt(a["stage 3 flood damage, inside ROI"], 1)} km² flagged lies along
+          side valleys, nearly all of it outside the mapped flood. On the main
+          river below Rasuwagadhi,{" "}
+          <strong>{fmt(river.detected_inside_observed_pct, 0)}%</strong> of what
+          was flagged is inside the flood the survey mapped, against{" "}
+          {fmt(v.detected_inside_observed_pct, 0)}% for the corridor as a whole.
+        </p>
+        <p>
+          The side valleys also show how often these thresholds fire on a valley
+          floor with no flood: {fmt(river.side_valley_change_rate_pct, 1)}% of
+          the time, against {fmt(river.change_rate_pct, 1)}% on the main river.
+          Allowing for that leaves{" "}
+          <strong>{fmt(river.net_of_side_valleys_km2, 1)} km²</strong>. Counting
+          only what falls inside the mapped flood gives{" "}
+          <strong>{fmt(river.inside_observed_km2, 1)} km²</strong>. The damage
+          these satellites can credit to this flood is about that much.
+        </p>
+        <p>
+          Keeping to the main river has a price: it covers{" "}
+          {fmt(river.hits[0].in_detected_pct, 0)}% of the destroyed buildings
+          rather than {fmt(hits[0]?.in_detected_pct, 0)}%, because some
+          stood nearest to a side stream, or above the border crossing.
+        </p>
+      </div>
 
       {s.late && <LateCheck s={s} />}
 
@@ -910,6 +981,13 @@ function Method({ s }) {
             <li>
               <b>One event, one corridor.</b> Containment says the corridor is
               well drawn here. It is not a cross-validated skill score.
+            </li>
+            <li>
+              <b>The corridor includes rivers that did not flood.</b> It follows
+              every channel, so {fmt(s.validation.main_river.side_valley_detected_km2, 1)}{" "}
+              km² of what it keeps is change in side valleys.{" "}
+              <a href={href("satellites")}>The main river alone</a> is the fairer
+              figure for this flood.
             </li>
             {s.dropped_bridges?.length > 0 && (
               <li>

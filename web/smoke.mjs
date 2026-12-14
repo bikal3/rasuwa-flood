@@ -291,7 +291,11 @@ async function exists(p) {
 
 /* ── Analysis pages ───────────────────────────────────────────────────────── */
 {
-  want(pages.terrain.root.querySelectorAll(".bar-row").length >= 4, "[terrain] bar chart is missing");
+  want(pages.terrain.root.querySelectorAll(".bar-row").length >= 6, "[terrain] a bar chart is missing");
+  want(pages.terrain.text.includes(`${summary.validation.controls[0].in_corridor_pct.toFixed(1)}%`),
+    "[terrain] does not quote the standing-building control");
+  want(pages.satellites.text.includes(`${summary.validation.main_river.side_valley_detected_km2.toFixed(1)} km²`),
+    "[satellites] does not say how much of the detection is side valley");
   want(pages.terrain.root.querySelector("table"), "[terrain] evidence table is missing");
   want(pages.satellites.root.querySelectorAll(".bar-row").length >= 8,
     "[satellites] is missing a bar chart");
