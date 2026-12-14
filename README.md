@@ -26,11 +26,10 @@ history: `git show 3f629c2:Rasuwa_Nepal_China_Flood_Project_Proposal.md`.
 ## What it found
 
 Stage 2 flags **29.5 km²** of change in 1,966 polygons across the 1,006 km²
-study rectangle. Confining it to ground the river can reach leaves **4.2 km²**
-of change in 290 polygons, along the valley floors rather than scattered over the
-hillslopes. Not all of it is this flood: 2.6 km² lies
-along side valleys, and what can be credited to the event is **1.2 to 1.7 km²**
-(see [the controls](#the-controls)).
+study rectangle. Confining it to ground within 50 m above the river that flooded
+leaves **2.8 km²**, from 20 km up the Lhende Khola in China down through
+Rasuwagadhi and Syabrubesi. Taking off the rate the same thresholds fire in side
+valleys that did not flood leaves **2.4 km²** (see [the controls](#the-controls)).
 
 The corridor comes from a 30 m elevation model and nothing else: no imagery. It
 covers 4.51% of the study area, and the ground survey lands inside it. The survey is HOT's
@@ -39,17 +38,17 @@ response export for this event
 mapped from drone, Landsat, PlanetScope and Sentinel imagery plus volunteer
 field reports, independently of anything here. Figures are from the 20 October 2026 export:
 
-| Ground evidence (n in ROI) | In HAND corridor | In detected damage (0.41% of area) |
+| Ground evidence (n in ROI) | In HAND corridor | In detected damage (0.28% of area) |
 | :-- | --: | --: |
-| Destroyed buildings (800) | **96.2%** | 54.9% (134× base rate) |
-| Bridges washed out (13) | **100%** | 38.5% (94×) |
-| Roads destroyed (191) | **93.2%** | 44.5% (109×) |
-| HOT observed flood extent | **90.8%** | 29.5% |
+| Destroyed buildings (800) | **96.2%** | 54.0% (193× base rate) |
+| Bridges washed out (13) | **100%** | 38.5% (138×) |
+| Roads destroyed (191) | **93.2%** | 42.9% (153×) |
+| HOT observed flood extent | **90.8%** | 29.0% |
 
-Only 29.5% of the observed extent is flagged because most of it is river channel
+Only 29.0% of the observed extent is flagged because most of it is river channel
 that was already water on 25 August, where a *change* detector correctly finds
-nothing. Read concentration instead: 40.9% of detections land inside observed
-water against a 0.57% base rate, **71×**.
+nothing. Read concentration instead: where the survey looked, 91.2% of
+detections land inside observed water against a 0.74% base rate, **123×**.
 
 ### The controls
 
@@ -58,19 +57,28 @@ buildings the survey found still standing, all within 200 m of the flood.
 
 | Buildings (n in ROI) | In HAND corridor | In detected damage |
 | :-- | --: | --: |
-| Destroyed (800) | **96.2%** | **54.9%** |
+| Destroyed (800) | **96.2%** | **54.0%** |
 | Standing (379) | 12.9% | 1.6% |
 
 A plain distance buffer round the same channels, widened to 152 m so it holds
 the same 96.2% of destroyed buildings, takes in 23.0% of the standing ones.
 Height above the river separates them better than distance from it.
 
-The corridor follows every channel, and most did not flood. On the main river
-below Rasuwagadhi, **95.3%** of detections fall inside the observed extent,
-against 40.9% for the whole corridor, at the cost of covering 43.9% of destroyed
-buildings instead of 54.9%. Side-valley floors change at 6.5%, not the far
-field's 2.0%; charging the main river that rate leaves 1.2 km², and 1.7 km² of
-all detections fall inside the observed extent.
+The corridor follows every channel, and most did not flood. Detections are kept
+only along the one that did, walked downstream from where the collapse entered the
+Lhende Khola. The survey stops at the border, so the 20 km above it are a test the
+survey cannot make:
+
+| Valley floor (HAND ≤ 50 m) | Flagged as changed | Of that, still changed five weeks later |
+| :-- | --: | --: |
+| River that flooded, surveyed | 30.2% | 84.8% |
+| River that flooded, upstream of the survey | 27.9% | 83.5% |
+| Side valleys | 3.9% | 10.0% |
+
+The upstream reach behaves like the surveyed flood and nothing like the side
+valleys. Its starting point comes from the UNU brief below, and the change mask was
+in view when the tributary was picked, so this agrees with that account rather than
+discovering it.
 
 The flood began as an ice-rock avalanche, not a glacial lake outburst
 ([UNU-INWEH, December 2026](https://unu.edu/sites/default/files/2026-12/The%202026%20Rasuwa-Bhotekoshi%20Disaster.pdf)).
@@ -87,15 +95,17 @@ changed, against the rate the same thresholds fire on ground nobody flagged:
 
 | Ground flagged by | Still changed five weeks later | vs the 4.6% far field |
 | :-- | --: | --: |
-| Stage 3 flood damage | **59.1%** | 12.8× |
-| of that, the part radar alone had flagged | **44.5%** | 9.7× |
+| Stage 3 flood damage | **84.4%** | 18.3× |
+| of that, the part radar alone had flagged | **59.3%** | 12.9× |
+| Side-valley change, not counted | 10.0% | 2.2× |
 | Stage 2 change, whole rectangle | 19.6% | 4.3× |
 | Nothing (HAND ≤ 50 m) | 6.7% | 1.5× |
 
 The radar was not inventing the corridor: where it spoke alone, the first clear
-optical view agrees nearly ten times more often than chance. And the terrain
-prior is doing the work claimed for it: confining the mask to the corridor
-triples the share that survives an independent look, from 19.6% to 59.1%.
+optical view agrees 13 times more often than chance. And the terrain
+prior is doing the work claimed for it: confining the mask to the
+river that flooded takes the share that survives an independent look from 19.6% to
+84.4%.
 
 This is persistence, not attribution. The gap holds five more weeks of monsoon,
 the start of recovery and ordinary phenology, so these rates are a floor on the
@@ -139,11 +149,11 @@ own directory.
 | :-- | :-- | :-- |
 | 1 | `pipeline/stage1_export.py` | Sentinel-1/2 and SRTM rasters, AOI and zone vectors |
 | 2 | `pipeline/stage2_analysis.py` | change rasters, damage polygons, zonal stats, plates |
-| 3 | `pipeline/stage3_corridor.py` | terrain + HAND, the flood corridor, corridor-confined damage |
+| 3 | `pipeline/stage3_corridor.py` | terrain + HAND, the flood corridor, damage along the river that flooded |
 | 4 | `pipeline/stage4_hot.py` | HOT ground survey, validation scores, the site's data |
 | 5 | `pipeline/stage5_overlays.py` | the before/after slider's images, and the share card |
 | 6 | `pipeline/stage6_late.py` | the post-monsoon optical check on stage 2's mask, and the site's `late.json` |
-| | `web/` | the ten-page static site |
+| | `web/` | the eleven-page static site |
 
 Each stage reads the previous one's files off disk and nothing else. No stage
 calls another, so stage 1's output stands on its own in ArcGIS Pro or QGIS (it
@@ -174,6 +184,7 @@ repeat them. The ones worth reading before citing a number:
 | Which cloud classes are dropped, and what that costs | `config.py` → `SCL_KEEP` |
 | Why the DEM is exported 12 km wider than the ROI | `config.py` → `DEM_PAD_KM` |
 | Why `HAND_MAX_M` is 50 and not the surge's 30 | `config.py` → `HAND_MAX_M` |
+| Where the flooded river starts, and why not at the border | `config.py` → `MAIN_RIVER_HEAD` |
 | Why the depression fill is kept rather than filtered out | `stage3_corridor.py` → `corridor_from_dem()` |
 | Why `scour_width_m` is a swath, not a channel width | `stage3_corridor.py` → `zonal_flood()` |
 | Why point evidence beats area overlap for validation | `stage4_hot.py` → `hit_rate()` |
@@ -191,14 +202,14 @@ profile would be flat.
 
 ## The site
 
-Ten static pages in four groups, so a general reader and a specialist take
+Eleven static pages in four groups, so a general reader and a specialist take
 different routes through the same material:
 
 | Group | Pages |
 | :-- | :-- |
 | | Overview |
 | Understand | How it works · Glossary |
-| Explore data | Flood map · Before & after |
+| Explore data | Flood map · Before & after · Test it yourself |
 | Analysis | Terrain corridor · Satellite detection · Damage & exposure |
 | Reference | Method & limits · Data & sources |
 
@@ -238,7 +249,7 @@ python pipeline/test_corridor.py             # stage 3, on a valley solved on pa
 python pipeline/test_overlays.py             # stage 5's tone curve
 python pipeline/test_hot.py                  # stage 4's published data vintage
 python pipeline/test_late.py                 # stage 6, on a scene solved on paper
-cd web && node build.mjs && node smoke.mjs   # all 10 pages, in jsdom
+cd web && node build.mjs && node smoke.mjs   # all 11 pages, in jsdom
 cd web && node swipe-check.mjs               # the slider and the bars, in real Chrome
 ```
 
