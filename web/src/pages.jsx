@@ -10,8 +10,8 @@ import { DATA, href } from "./base.js";
 /**
  * Every page of the site, in one file.
  *
- * They are nine small functions over one `summary.json` object and they share
- * every helper above, so nine files would be nine copies of the same import
+ * They are eleven small functions over one `summary.json` object and they share
+ * every helper above, so eleven files would be eleven copies of the same import
  * block. Nothing here holds state; the two things that do -- the layer map and
  * the imagery slider -- are their own components.
  *
@@ -593,7 +593,7 @@ function Terrain({ s }) {
       />
       <Figcap>
         The corridor is the terrain-only mask; detected damage is what the
-        satellites flagged inside it. Concentration is the last column over its
+        satellites flagged inside it along the river that flooded. Concentration is the last column over its
         own base rate: how much better than chance each mask does.
       </Figcap>
     </>
@@ -622,21 +622,21 @@ function Satellites({ s }) {
       <PageHead
         kicker="Analysis"
         title="What the satellites caught, and what they missed"
-        lede="A pixel counts as changed if Sentinel-2 saw its vegetation or water index move, or Sentinel-1 saw its radar backscatter swing, and if it sits inside the terrain corridor. Measured against the ground survey, honestly."
+        lede="A pixel counts as changed if Sentinel-2 saw its vegetation or water index move, or Sentinel-1 saw its radar backscatter swing, and if it sits low enough above the river that flooded. Measured against the ground survey, honestly."
       />
 
       <div className="metrics">
         <Metric tone="blue" value={`${fmt(v.observed_flagged_by_stage3_pct, 1)}%`}
                 label="of the observed flood extent was flagged" />
         <Metric value={`${fmt(v.detected_inside_observed_pct, 1)}%`}
-                label="of what was flagged sits inside observed water" />
+                label="of what was flagged where the survey looked is inside observed water" />
         <Metric value={`${fmt(v.precision_vs_base_rate, 0)}×`}
                 label={`better than the ${fmt(v.observed_share_of_roi_pct, 2)}% base rate`} />
         <Metric value={`${fmt(a["stage 3 flood damage, inside ROI"], 1)} km²`}
-                label="flagged inside the corridor, side valleys included" />
+                label="flagged along the river that flooded" />
       </div>
 
-      <Explain q="In plain English: why “29.5% flagged” is not “70% missed”">
+      <Explain q={`In plain English: why “${fmt(v.observed_flagged_by_stage3_pct, 0)}% flagged” is not “${fmt(100 - v.observed_flagged_by_stage3_pct, 0)}% missed”`}>
         <p>
           A change detector compares the same ground on two dates and flags what
           is different. The river was already a river on both dates, so along the
@@ -694,41 +694,46 @@ function Satellites({ s }) {
           ["Observed flood extent (ground survey)", a["HOT observed flood extent, inside ROI"]],
           ["HAND corridor", a["stage 3 HAND corridor, inside ROI"]],
           ["Change, thresholds only", a["stage 2 change, inside ROI"]],
-          ["Change confined to the corridor", a["stage 3 flood damage, inside ROI"]],
-          ["of which on the main river", river.detected_km2],
+          ["Change within reach of any river", river.all_rivers_detected_km2],
+          ["Flood damage: within reach of the river that flooded", a["stage 3 flood damage, inside ROI"]],
+          ["of which above the border, unsurveyed", river.upstream_detected_km2],
         ].map(([k, val]) => ({ k, v: fmt(val, 2) }))}
       />
 
-      <h2>How much of it was this flood?</h2>
+      <h2>Following the flood past the border</h2>
       <div className="prose">
         <p>
-          Less than the corridor total. The corridor follows every river that
-          drains {s.event.min_drainage_km2} km², and{" "}
-          <strong>{fmt(river.side_valley_detected_km2, 1)} km²</strong> of the{" "}
-          {fmt(a["stage 3 flood damage, inside ROI"], 1)} km² flagged lies along
-          side valleys, nearly all of it outside the mapped flood. On the main
-          river below Rasuwagadhi,{" "}
-          <strong>{fmt(river.detected_inside_observed_pct, 0)}%</strong> of what
-          was flagged is inside the flood the survey mapped, against{" "}
-          {fmt(v.detected_inside_observed_pct, 0)}% for the corridor as a whole.
+          The ground survey stops at Rasuwagadhi. The satellites do not. For about
+          20 km above the border, along the Lhende Khola in China, they flag{" "}
+          <strong>{fmt(river.upstream_change_rate_pct, 0)}%</strong> of the ground
+          the river can reach. Below the border, where the survey confirms the
+          flood, they flag {fmt(river.surveyed_change_rate_pct, 0)}%. In the side
+          valleys, which drain into the same rivers under the same weather, they
+          flag {fmt(river.side_valley_change_rate_pct, 0)}%.
         </p>
         <p>
-          The side valleys also show how often these thresholds fire on a valley
-          floor with no flood: {fmt(river.side_valley_change_rate_pct, 1)}% of
-          the time, against {fmt(river.change_rate_pct, 1)}% on the main river.
-          Allowing for that leaves{" "}
-          <strong>{fmt(river.net_of_side_valleys_km2, 1)} km²</strong>. Counting
-          only what falls inside the mapped flood gives{" "}
-          <strong>{fmt(river.inside_observed_km2, 1)} km²</strong>. The damage
-          these satellites can credit to this flood is about that much.
+          That is the route the{" "}
+          <a href={CAUSE_URL}>United Nations University's report</a> gives for
+          the collapse. The starting point here was taken from that report, so
+          this agrees with it rather than discovering it.
         </p>
         <p>
-          Keeping to the main river has a price: it covers{" "}
-          {fmt(river.hits[0].in_detected_pct, 0)}% of the destroyed buildings
-          rather than {fmt(hits[0]?.in_detected_pct, 0)}%, because some
-          stood nearest to a side stream, or above the border crossing.
+          Detections are counted only within {s.event.hand_max_m} m above that one
+          river: {fmt(river.detected_km2, 1)} km², or{" "}
+          <strong>{fmt(river.net_of_side_valleys_km2, 1)} km²</strong> after
+          taking off the side-valley rate as background. Another{" "}
+          {fmt(river.side_valley_detected_km2, 1)} km² flagged in side valleys is
+          left out.
         </p>
       </div>
+      <Callout kind="warn">
+        <p>
+          <strong>A correction.</strong> For a short time in December 2026 this
+          page said most of the detected change lay in side valleys the flood
+          never entered. That was wrong. Much of it was the Lhende Khola, the
+          flood's own path, which the survey does not cover.
+        </p>
+      </Callout>
 
       {s.late && <LateCheck s={s} />}
 
@@ -791,7 +796,7 @@ function LateCheck({ s }) {
                 label="of the flood damage still reads as changed" />
         <Metric value={x(flood.confirmed_pct)} label="the far-field rate" />
         <Metric value={`${fmt(whole.confirmed_pct, 1)}%`}
-                label="of the unconfined stage 2 change does" />
+                label="of all change flagged, before the river cut, does" />
       </div>
 
       <Table
@@ -938,7 +943,8 @@ function Method({ s }) {
         </li>
         <li>
           Priority-flood fill → D8 flow directions → flow accumulation → HAND.
-          The corridor is <code>(2)</code>, and the flagged pixels are clipped to it.
+          The corridor is <code>(2)</code> along every river. Flagged pixels are
+          kept only where they sit that low above the river that flooded.
         </li>
         <li>The ground survey is joined in, and everything above is measured against it.</li>
         <li>Pre/post imagery is reprojected to Web Mercator for the before/after slider.</li>
@@ -965,7 +971,7 @@ function Method({ s }) {
             <li>
               <b>Flow accumulation is truncated at the study boundary.</b> The
               Bhote Koshi's Tibetan headwaters lie outside the elevation model,
-              so the first few kilometres below the border are undercounted.
+              so drainage areas are a lower bound.
             </li>
             <li>
               <b>No radiometric terrain flattening on the radar.</b> Same-orbit
@@ -983,11 +989,10 @@ function Method({ s }) {
               well drawn here. It is not a cross-validated skill score.
             </li>
             <li>
-              <b>The corridor includes rivers that did not flood.</b> It follows
-              every channel, so {fmt(s.validation.main_river.side_valley_detected_km2, 1)}{" "}
-              km² of what it keeps is change in side valleys.{" "}
-              <a href={href("satellites")}>The main river alone</a> is the fairer
-              figure for this flood.
+              <b>The survey stops at the border.</b> The{" "}
+              {fmt(s.validation.main_river.upstream_detected_km2, 1)} km² detected
+              upstream of it, in China, has no ground evidence for or against it
+              here. It is left out of every score against the survey.
             </li>
             {s.dropped_bridges?.length > 0 && (
               <li>
