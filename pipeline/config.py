@@ -256,6 +256,11 @@ MIN_DRAINAGE_KM2 = 8.0
 # affected plateau ends at ~50 m, so a 30 m cut was slicing through the middle of
 # the signal. Re-read that table after changing the ROI or the thresholds.
 HAND_MAX_M = 50.0
+# Where the flood joined the river this study follows: the Rasuwagadhi border
+# crossing, (lon, lat). Stage 3 walks the drainage downstream from here to find
+# the main river, as opposed to every side valley that also drains 8 km2. Known
+# the day a flood is reported, so using it borrows nothing from the survey.
+MAIN_RIVER_HEAD = (85.3780, 28.2780)
 # SRTM voids and the reprojection collar come back as 0 m. Nothing in Rasuwa is
 # at sea level, so anything below this is not ground.
 DEM_MIN_M = 1.0

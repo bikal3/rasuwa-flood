@@ -151,6 +151,22 @@ def test_the_pad_is_what_puts_a_channel_at_the_top_of_the_roi():
     assert padded["channel"][deep, CHANNEL_COL] == alone["channel"][deep, CHANNEL_COL]
 
 
+def test_main_river_is_the_one_below_the_head():
+    """Two identical valleys side by side; only one of them flooded."""
+    yy, xx = np.mgrid[0:N, 0:N]
+    other = 140
+    twin = 3000.0 - DOWN * yy + SIDE * np.minimum(abs(xx - CHANNEL_COL), abs(xx - other))
+    # Three cells off the channel on purpose: a map coordinate has to snap.
+    t = s3.corridor_from_dem(twin, PIXEL, head=(100, CHANNEL_COL + 3))
+    main, row = t["main_river"], 150
+
+    assert t["corridor"][row, other], "the second valley should be corridor too"
+    assert main[row, FLOOR].all(), "the flooded valley floor is not main river"
+    assert not main[row, other - REACH:other + REACH + 1].any(), "the other valley is"
+    assert not main[60, CHANNEL_COL + 5], "ground upstream of the head is main river"
+    assert "main_river" not in s3.corridor_from_dem(valley(), PIXEL)
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

@@ -13,7 +13,8 @@ Reads   data/raster/dem.tif, data/vector/zones.shp    (stage 1)
            and every result is cut back to the analysis grid
         data/derived/damage_mask.tif                 (stage 2)
 
-Writes  data/derived/terrain.tif              filled_dem, fill_m, drainage_km2, hand_m
+Writes  data/derived/terrain.tif              filled_dem, fill_m, drainage_km2, hand_m,
+                                              main_river
         data/derived/channel.shp|.geojson     the drainage network
         data/derived/corridor.shp|.geojson    the valley floor, HAND <= threshold
         data/derived/flood_damage.tif         uint8, stage 2 mask AND corridor
@@ -47,12 +48,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from heapq import heapify, heappop, heappush
 from rasterio.plot import plotting_extent
+from rasterio.warp import transform as transform_coords
 from scipy.ndimage import binary_erosion
 
 import config as cfg
 import stage2_analysis as s2
 
 DIAG = math.sqrt(2.0)
+# A coordinate read off a map lands beside the D8 channel, not on it.
+HEAD_SNAP_M = 400.0
 
 
 # --- Flow routing -----------------------------------------------------------
@@ -166,6 +170,28 @@ def height_above_drainage(filled, recv, channel, order):
     return filled - np.array(ref).reshape(filled.shape)
 
 
+def main_river_ground(recv, channel, order, head):
+    """Cells whose nearest drainage is the river downstream of `head`. -> bool array
+
+    The corridor follows every channel over MIN_DRAINAGE_KM2, and most of those
+    are side valleys this flood never entered. This says which is which. Same
+    lowest-first pass as height_above_drainage, carrying a flag instead of a
+    height. `head` is a flat index and must be a channel cell.
+    """
+    r, ch = recv.tolist(), channel.ravel().tolist()
+    if not ch[head]:
+        raise SystemExit("The main-river head is not on a channel; check MAIN_RIVER_HEAD.")
+    on = [False] * len(r)
+    i = head
+    while not on[i]:                    # an outlet receives itself, which ends it
+        on[i] = True
+        i = r[i]
+    for i in order.tolist():
+        if not ch[i]:
+            on[i] = on[r[i]]
+    return np.array(on).reshape(channel.shape)
+
+
 def channel_steps(channel, recv, pixel):
     """Downstream step length of every channel cell, metres.
 
@@ -184,8 +210,12 @@ def channel_steps(channel, recv, pixel):
     return out.reshape(channel.shape)
 
 
-def corridor_from_dem(elev, pixel):
-    """DEM -> the ground a river can reach. -> {name: unpadded array}"""
+def corridor_from_dem(elev, pixel, head=None):
+    """DEM -> the ground a river can reach. -> {name: unpadded array}
+
+    `head` is an optional (row, col) near the top of the main river. It snaps to
+    the largest channel within HEAD_SNAP_M and adds a `main_river` layer.
+    """
     e = pad(elev, np.nan)
     valid = np.isfinite(e) & (e >= cfg.DEM_MIN_M)
     print(f"  {int(valid.sum()):,} valid DEM cells "
@@ -208,7 +238,16 @@ def corridor_from_dem(elev, pixel):
     # reaching the bottom, so the fill is reconstructing the valley floor rather
     # than inventing one. Carried as a band so the reconstruction stays visible,
     # which also matters if terrain.tif is used as a HEC-RAS surface.
-    return {k: unpad(v) for k, v in (
+    main = {}
+    if head is not None:
+        r0, c0 = head[0] + 1, head[1] + 1          # +1 for pad()'s border
+        n = int(HEAD_SNAP_M // pixel)
+        top, left = max(r0 - n, 0), max(c0 - n, 0)
+        near = drainage[top:r0 + n + 1, left:c0 + n + 1]
+        dr, dc = np.unravel_index(near.argmax(), near.shape)
+        main["main_river"] = unpad(main_river_ground(
+            recv, channel, order, int((top + dr) * e.shape[1] + left + dc)))
+    return main | {k: unpad(v) for k, v in (
         ("filled_dem", filled), ("fill_m", filled - e),
         ("drainage_km2", drainage), ("hand_m", hand),
         ("channel", channel), ("corridor", corridor),
@@ -414,7 +453,11 @@ def main():
         print("  note: this DEM has no pad, so accumulation restarts at the ROI "
               "edge and the first few km below it carry no channel. "
               "Delete data/raster/dem.tif and re-run stage 1.")
-    t = {k: v[win] for k, v in corridor_from_dem(dem["elevation"], pixel).items()}
+    x, y = transform_coords("EPSG:4326", dem_profile["crs"],
+                            *[[v] for v in cfg.MAIN_RIVER_HEAD])
+    col, row = ~dem_profile["transform"] * (x[0], y[0])
+    t = {k: v[win] for k, v in corridor_from_dem(
+        dem["elevation"], pixel, head=(int(row), int(col))).items()}
     channel, corridor = t["channel"], t["corridor"]
     # Max drainage can read above the ROI's own area -- 1,803 km² against
     # 1,006 -- which is DEM_PAD_KM working rather than a bug: the trunk river
@@ -438,16 +481,18 @@ def main():
     profile_df, far = hand_profile(t["hand_m"], change)
     profile_df.to_csv(cfg.TABLES / "change_vs_hand.csv", index=False)
     print(profile_df.to_string(index=False))
-    # Every landform carries some false-positive rate. Charging the corridor the
-    # far-field rate leaves what is actually attributable to the flood.
+    # Every landform carries some false-positive rate. The far field is a low bar,
+    # though: valley floors with no flood change three times as often, which is
+    # what stage 4's main_river_scores() charges instead.
     in_rate = flood.sum() / max(corridor.sum(), 1)
     excess = max(in_rate - far, 0.0) * corridor.sum() * pixel_area / 1e6
     print(f"  corridor runs {in_rate / far:.1f}x the far-field change rate; "
-          f"net of that floor, {excess:.2f} km² is attributable to the flood")
+          f"{excess:.2f} km² above that floor. Not all of it is this flood: "
+          "stage 4 splits off the side valleys")
 
     print("Writing layers")
     s2.write_stack({k: t[k].astype("float32")
-                    for k in ("filled_dem", "fill_m", "drainage_km2", "hand_m")},
+                    for k in ("filled_dem", "fill_m", "drainage_km2", "hand_m", "main_river")},
                    profile, cfg.DERIVED / "terrain.tif")
     with rasterio.open(cfg.DERIVED / "flood_damage.tif", "w",
                        **cfg.gtiff_profile(profile, 1, "uint8", 0)) as dst:
