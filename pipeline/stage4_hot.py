@@ -51,6 +51,7 @@ import pandas as pd
 import rasterio
 import requests
 from rasterio import features
+from scipy.ndimage import distance_transform_edt
 from shapely.geometry import box
 
 import config as cfg
@@ -255,6 +256,47 @@ def validate(hot):
              "Hydropowers exposed", hits)
     scores["hits"] = hits
 
+    # The other half of the test. "96% of destroyed buildings are in the
+    # corridor" is only news if the ones left standing mostly are not: every
+    # village is near a river. The survey stops 200 m past the water, so these
+    # are the near misses, which makes it the harder comparison.
+    controls = []
+    standing = hot["buildings"][hot["buildings"]["status"].eq("Standing")]
+    hit_rate(standing, masks, transform, shape_, crs, "Standing buildings", controls)
+    hit_rate(hot["roads"][hot["roads"]["status"].eq("Standing")],
+             masks, transform, shape_, crs, "Standing roads", controls)
+    scores["controls"] = controls
+
+    # The corridor again, on the main river alone. Side valleys pass the same
+    # 8 km2 test, and a detection there is change this flood did not make.
+    main = read_band(cfg.DERIVED / "terrain.tif", "main_river") == 1
+    m = main_river_scores(observed, change, corridor, main, pixel_area)
+    pair = []
+    for g, label in ((hot["buildings"][hot["buildings"]["status"].eq("Destroyed")],
+                      "Destroyed buildings"), (standing, "Standing buildings")):
+        hit_rate(g, {"corridor": corridor & main, "detected": detected & main},
+                 transform, shape_, crs, label, pair)
+    scores["main_river"] = m | {"hits": pair}
+
+    # Is HAND better than just measuring distance? Widen a plain buffer round
+    # the same channels until it holds as many destroyed buildings as the
+    # corridor does, then see how many standing ones it had to take in.
+    channel = read_band(cfg.DERIVED / "terrain.tif", "drainage_km2") >= cfg.MIN_DRAINAGE_KM2
+    dist = distance_transform_edt(~channel) * abs(transform.a)
+    for radius in np.unique(dist[dist <= 1000]):
+        row = []
+        hit_rate(hot["buildings"][hot["buildings"]["status"].eq("Destroyed")],
+                 {"buffer": dist <= radius}, transform, shape_, crs, "destroyed", row)
+        if row[0]["in_buffer_pct"] >= hits[0]["in_corridor_pct"]:
+            hit_rate(standing, {"buffer": dist <= radius}, transform, shape_, crs,
+                     "standing", row)
+            scores["distance_buffer"] = {
+                "radius_m": round(float(radius)),
+                "area_pct": row[0]["buffer_base_pct"],
+                "destroyed_pct": row[0]["in_buffer_pct"],
+                "standing_pct": row[1]["in_buffer_pct"]}
+            break
+
     print("\nValidation against HOT observed extent (inside the ROI)")
     print(f"  observed flood extent            {stats['HOT observed flood extent, inside ROI']:.2f} km²")
     print(f"  stage 3 detected flood damage    {stats['stage 3 flood damage, inside ROI']:.2f} km²")
@@ -266,7 +308,43 @@ def validate(hot):
           f"vs {base:.2f}% base rate  = {scores['precision_vs_base_rate']}x")
     print("\nGround evidence of damage, and whether the masks cover it")
     print(pd.DataFrame(scores["hits"]).to_string(index=False))
+    print("\nThe same masks on what was left standing")
+    print(pd.DataFrame(controls).to_string(index=False))
+    print("\nMain river only")
+    print("\n".join(f"  {k:<32}{v}" for k, v in m.items()))
+    print(pd.DataFrame(pair).to_string(index=False))
+    print(f"\nPlain distance buffer: {scores.get('distance_buffer')}")
     return pd.DataFrame(rows), scores
+
+
+def main_river_scores(observed, change, corridor, main, pixel_area):
+    """The corridor split into the main river and its side valleys. -> dict
+
+    Two estimates of how much of the detection is this flood's, because neither
+    is right alone. `inside_observed_km2` counts detections the survey mapped as
+    flooded, and misses any the survey did. `net_of_side_valleys_km2` charges the
+    main river the rate the same thresholds fire on side-valley floors, which is
+    the fair background: same landform, same farming, same weather, no flood. The
+    far field stage 3 uses is steep high ground, and changes a third as often.
+    """
+    detected = change & corridor
+    trunk, side = corridor & main, corridor & ~main
+    km2 = lambda m: round(float(m.sum()) * pixel_area / 1e6, 2)
+    pct = lambda a, b: round(100.0 * float(a.sum()) / max(int(b.sum()), 1), 1)
+    side_rate = change[side].mean() if side.any() else 0.0
+    trunk_rate = change[trunk].mean() if trunk.any() else 0.0
+    return {
+        "corridor_km2": km2(trunk),
+        "detected_km2": km2(detected & main),
+        "side_valley_detected_km2": km2(detected & ~main),
+        "observed_in_corridor_pct": pct(observed & trunk, observed),
+        "detected_inside_observed_pct": pct(detected & main & observed, detected & main),
+        "change_rate_pct": round(100.0 * float(trunk_rate), 1),
+        "side_valley_change_rate_pct": round(100.0 * float(side_rate), 1),
+        "inside_observed_km2": km2(detected & observed),
+        "net_of_side_valleys_km2": round(
+            max(float(trunk_rate - side_rate), 0.0) * float(trunk.sum()) * pixel_area / 1e6, 2),
+    }
 
 
 def hit_rate(gdf, masks, transform, shape_, crs, label, out):

@@ -17,7 +17,7 @@
   }
  },
  "vintage": {
-  "generated": "2026-11-16",
+  "generated": "2026-12-27",
   "hot_survey": "2026-10-20"
  },
  "validation": {
@@ -69,7 +69,64 @@
     "in_change_pct": 0.0,
     "change_base_pct": 2.93
    }
-  ]
+  ],
+  "controls": [
+   {
+    "target": "Standing buildings",
+    "n_in_roi": 379,
+    "in_corridor_pct": 12.9,
+    "corridor_base_pct": 4.51,
+    "in_detected_pct": 1.6,
+    "detected_base_pct": 0.41,
+    "in_change_pct": 2.4,
+    "change_base_pct": 2.93
+   },
+   {
+    "target": "Standing roads",
+    "n_in_roi": 95,
+    "in_corridor_pct": 20.0,
+    "corridor_base_pct": 4.51,
+    "in_detected_pct": 4.2,
+    "detected_base_pct": 0.41,
+    "in_change_pct": 9.5,
+    "change_base_pct": 2.93
+   }
+  ],
+  "main_river": {
+   "corridor_km2": 5.46,
+   "detected_km2": 1.56,
+   "side_valley_detected_km2": 2.61,
+   "observed_in_corridor_pct": 83.2,
+   "detected_inside_observed_pct": 95.3,
+   "change_rate_pct": 28.5,
+   "side_valley_change_rate_pct": 6.5,
+   "inside_observed_km2": 1.7,
+   "net_of_side_valleys_km2": 1.2,
+   "hits": [
+    {
+     "target": "Destroyed buildings",
+     "n_in_roi": 800,
+     "in_corridor_pct": 81.2,
+     "corridor_base_pct": 0.54,
+     "in_detected_pct": 43.9,
+     "detected_base_pct": 0.15
+    },
+    {
+     "target": "Standing buildings",
+     "n_in_roi": 379,
+     "in_corridor_pct": 12.4,
+     "corridor_base_pct": 0.54,
+     "in_detected_pct": 1.3,
+     "detected_base_pct": 0.15
+    }
+   ]
+  },
+  "distance_buffer": {
+   "radius_m": 152,
+   "area_pct": 7.17,
+   "destroyed_pct": 96.2,
+   "standing_pct": 23.0
+  }
  },
  "areas": {
   "ROI area": 1005.836,

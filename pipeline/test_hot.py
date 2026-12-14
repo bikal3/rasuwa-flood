@@ -12,6 +12,8 @@ than stating no date at all.
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 import config as cfg
 import stage4_hot as s4
 
@@ -39,9 +41,29 @@ def test_missing_header_leaves_the_file_alone():
         assert p.stat().st_mtime == before
 
 
+def test_side_valleys_are_the_background():
+    # Rows 0-1 main river, rows 2-3 side valleys, row 4 off the corridor.
+    corridor = np.ones((5, 10), bool)
+    corridor[4] = False
+    main = np.zeros((5, 10), bool)
+    main[:2] = True
+    observed = np.zeros((5, 10), bool)
+    observed[0] = True
+    change = np.zeros((5, 10), bool)
+    change[0, :8] = True                # 8 of 20 main cells, all observed
+    change[2, :2] = True                # 2 of 20 side cells
+    change[4] = True                    # must not count anywhere
+
+    m = s4.main_river_scores(observed, change, corridor, main, pixel_area=1e6)
+    assert m["detected_km2"] == 8 and m["side_valley_detected_km2"] == 2, m
+    assert m["detected_inside_observed_pct"] == 100.0, m
+    assert m["change_rate_pct"] == 40.0 and m["side_valley_change_rate_pct"] == 10.0, m
+    assert m["net_of_side_valleys_km2"] == 6.0, m      # (0.4 - 0.1) * 20 cells
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
             fn()
             print(f"  ok  {name}")
-    print("\nOK - the published vintage is the export's own date")
+    print("\nOK - the published vintage and the main-river scores check out")
