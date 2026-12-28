@@ -172,6 +172,21 @@ for (const page of ["terrain", "satellites"]) {
   }
 }
 
+// The page clips sideways, because the valley drawing bleeds past its column, so
+// anything else too wide is not scrolled to but lost. A whole section of the
+// overview once went that way on a phone, with every other check passing.
+await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send("Page.navigate", { url: origin });
+for (let i = 0; i < 40 && !(await evaluate('document.querySelectorAll(".pin").length')); i++) await sleep(200);
+await sleep(500);
+const lost = await evaluate(String.raw`[...document.querySelectorAll("main :is(h1, h2, h3, p, .metric, .card)")]
+  .filter((e) => !e.closest(".leaflet-container") && e.getBoundingClientRect().right > 391)
+  .map((e) => e.textContent.trim().slice(0, 40))`);
+want(lost.length === 0, `home: off the edge of a phone: ${lost.join(" | ")}`);
+const wide = await evaluate("innerWidth");
+want(wide === 390, `home: something stretches a 390px phone to ${wide}px`);
+await send("Emulation.clearDeviceMetricsOverride");
+
 // Back to the slider for the rest.
 await send("Page.navigate", { url: `${origin}compare/` });
 await sleep(3500);

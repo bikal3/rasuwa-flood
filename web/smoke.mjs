@@ -119,10 +119,10 @@ for (const route of ROUTES) {
   // The shell: every page carries the whole site's navigation, and marks itself.
   const nav = [...p.root.querySelectorAll(".nav-item")];
   want(nav.length === ROUTES.length,
-    `${at} menu has ${nav.length} links, expected ${ROUTES.length}`);
+    `${at} sidebar has ${nav.length} links, expected ${ROUTES.length}`);
   const current = nav.filter((a) => a.getAttribute("aria-current") === "page");
   want(current.length === 1 && current[0].textContent.includes(route.label),
-    `${at} does not mark itself current in the menu`);
+    `${at} does not mark itself current in the sidebar`);
   want(p.root.querySelector("h1.page-title"), `${at} has no page title`);
   want(p.root.querySelector("footer"), `${at} has no footer`);
 

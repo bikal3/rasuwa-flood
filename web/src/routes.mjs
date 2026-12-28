@@ -26,10 +26,10 @@ export const SHARE = {
 };
 
 /**
- * Every page on the site, in menu order.
+ * Every page on the site, in sidebar order.
  *
  * One table, read by three things that would otherwise drift apart: build.mjs
- * writes an index.html per entry, Shell.jsx draws the menu and the contents from it, and
+ * writes an index.html per entry, Shell.jsx draws the sidebar from it, and
  * main.jsx picks which component to render from the id the build stamped onto
  * the page. Adding a route here adds it to all three.
  *

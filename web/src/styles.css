@@ -37,6 +37,7 @@
   --hand: "Kalam", "Bradley Hand", cursive;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --side: 16.5rem;
   --gutter: clamp(1.15rem, 4vw, 3.25rem);
 }
 
@@ -71,46 +72,38 @@ a:hover { background: var(--ochre-wash); }
 .mark .thin { stroke-width: 1.1; }
 .mark .wash { fill: var(--ochre); stroke: none; }
 
-/* ── Masthead ────────────────────────────────────────────────────────────── */
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
 
-.masthead {
-  position: relative; z-index: 800;
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem;
-  max-width: 84rem; margin: 0 auto; padding: .9rem var(--gutter);
-  font-family: var(--sans);
+#root { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
+
+.sidebar {
+  position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  border-right: 1.5px solid var(--ink); padding: 1.3rem .9rem 1.5rem; font-family: var(--sans);
 }
-.brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; padding: 0 .5rem; }
 .brand:hover { background: none; }
-.brand .mark { width: 3.1rem; }
-.brand b { font-family: var(--serif); font-weight: 800; font-size: 1.3rem; line-height: 1.1; }
+.brand .mark { width: 3.1rem; flex: none; }
+.brand b { font-family: var(--serif); font-weight: 800; font-size: 1.3rem; line-height: 1.05; }
 
-.masthead nav { display: flex; align-items: center; gap: .3rem; }
-.nav-item, .navgroup > button, .menu-toggle {
-  font: 500 1.06rem/1.3 var(--sans); color: var(--ink); text-decoration: none;
-  background: none; border: 0; padding: .45rem .7rem; cursor: pointer; text-align: left;
+.sidebar nav { margin-top: 1.3rem; }
+.navgroup h2 { font: 400 .98rem/1.2 var(--sans); letter-spacing: 0; color: var(--ink-faint); margin: 1.15rem 0 .25rem .5rem; }
+.nav-item {
+  display: flex; align-items: center; gap: .75rem; padding: .3rem .5rem;
+  font: 500 1.06rem/1.25 var(--sans); text-decoration: none;
 }
-.navgroup { position: relative; }
-.navgroup > button::after {
-  content: ""; display: inline-block; width: .38em; height: .38em; margin: 0 0 .2em .5em;
-  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+.nav-item:hover { background: var(--ice); }
+.nav-item[aria-current="page"] { font-weight: 800; background: var(--ochre-wash); }
+.nav-item .mark { width: 2.3rem; flex: none; }
+.nav-item .mark path { stroke-width: 3.2; }
+.nav-item .mark .thin { display: none; }
+.menu-toggle {
+  display: none; font: 500 1.06rem/1.3 var(--sans); color: var(--ink); background: none;
+  border: 1.5px solid var(--ink); padding: .45rem .8rem; cursor: pointer;
 }
-.nav-item:hover, .navgroup > button:hover { background: var(--ochre-wash); }
-.masthead nav > .nav-item[aria-current="page"], .navgroup[data-here="true"] > button {
-  box-shadow: inset 0 -3px 0 var(--ochre);
-}
-.navlist {
-  display: none; position: absolute; top: calc(100% + .3rem); left: 0; min-width: 13rem;
-  background: var(--sheet); border: 1.5px solid var(--ink); padding: .35rem;
-}
-.navgroup:last-child .navlist { left: auto; right: 0; }
-.navgroup[data-open="true"] .navlist { display: block; }
-.navlist .nav-item { display: block; }
-.navlist .nav-item[aria-current="page"] { font-weight: 800; background: var(--ochre-wash); }
-.menu-toggle { display: none; border: 1.5px solid var(--ink); }
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
-main { max-width: 84rem; margin: 0 auto; padding: 1rem var(--gutter) 4rem; }
+main { width: 100%; max-width: 84rem; margin: 0 auto; padding: 1rem var(--gutter) 4rem; }
 
 h1, h2, h3, h4 { text-wrap: balance; }
 .page-head {
@@ -149,9 +142,15 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 
 /* Long passages run in two columns on a wide sheet, as a printed page would,
    rather than one line too long to follow or half a page of nothing. */
-.prose { columns: 2 25rem; column-gap: 3.5rem; margin: 1rem 0 1.5rem; }
-.prose h2 { margin-top: 0; break-after: avoid; }
-.prose h2:not(:first-child) { break-before: column; }
+.prose { margin: 1rem 0 1.5rem; max-width: 46rem; }
+.prose h2:first-child { margin-top: 0; }
+/* Only where two columns are certain to fit: a forced column break in a single
+   column puts the rest of the passage off the right-hand edge. */
+@media (min-width: 1240px) {
+  .prose { columns: 2; column-gap: 3.5rem; max-width: none; }
+  .prose h2 { margin-top: 0; break-after: avoid; }
+  .prose h2:not(:first-child) { break-before: column; }
+}
 .prose p { orphans: 3; widows: 3; }
 .prose p:first-child { margin-top: 0; }
 
@@ -166,8 +165,8 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 
 .valley { margin: 0 0 2.5rem; }
 .valley-sheet {
-  position: relative; width: min(100vw, 118rem);
-  margin-left: calc(50% - min(50vw, 59rem)); margin-top: -1.2rem;
+  --w: min(100vw - var(--side), 118rem);
+  position: relative; width: var(--w); margin-left: calc(50% - var(--w) / 2); margin-top: -1.2rem;
 }
 .valley img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
 .valley svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -497,16 +496,26 @@ td.n { font-variant-numeric: lining-nums tabular-nums; }
 
 footer { margin-top: 3rem; padding-top: 1.8rem; border-top: 1.5px solid var(--ink); font: 400 1rem/1.45 var(--sans); color: var(--ink-soft); }
 footer p { max-width: 62rem; margin: .6rem 0; }
-.contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.6rem 2rem; margin-bottom: 2.2rem; }
-.contents h2 { font: 400 1rem/1.2 var(--sans); letter-spacing: 0; color: var(--ink-faint); margin: 0 0 .5rem; }
-.contents a { display: flex; align-items: center; gap: .8rem; padding: .3rem 0; text-decoration: none; font: 700 1.12rem/1.2 var(--serif); color: var(--ink); }
-.contents .mark { width: 2.9rem; flex: none; }
-.contents .mark path { stroke-width: 3; }
-.contents .mark .thin { display: none; }
 
 /* ── Smaller sheets ──────────────────────────────────────────────────────── */
 
+@media (max-width: 1240px) {
+  .page-head.is-home { grid-template-columns: minmax(0, 1fr); }
+  .is-home .lede { margin-top: 1rem; }
+}
+
 @media (max-width: 1000px) {
+  :root { --side: 0px; }
+  #root { display: block; }
+  .sidebar {
+    position: static; height: auto; border: 0; padding: .9rem var(--gutter) 0;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  }
+  .brand { padding: 0; }
+  .menu-toggle { display: block; }
+  .sidebar nav { display: none; width: 100%; margin-top: .9rem; border-block: 1.5px solid var(--ink); padding: .8rem 0 1rem; }
+  .sidebar nav[data-open="true"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
+  .sidebar nav > .nav-item { grid-column: 1 / -1; }
   .maprow, .maprow.short { grid-template-columns: 1fr; height: auto; }
   .mapcanvas { height: 60vh; min-height: 380px; }
   .panel { border-left: 0; border-top: 1.5px solid var(--ink); max-height: 24rem; }
@@ -514,25 +523,18 @@ footer p { max-width: 62rem; margin: .6rem 0; }
 
 @media (max-width: 860px) {
   body { font-size: 1.1rem; }
-  .masthead { flex-wrap: wrap; }
-  .menu-toggle { display: block; }
-  .masthead nav { display: none; width: 100%; }
-  .masthead nav[data-open="true"] { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; border-block: 1.5px solid var(--ink); padding: 1rem 0; }
-  .masthead nav > .nav-item { grid-column: 1 / -1; }
-  .navgroup > button { pointer-events: none; color: var(--ink-faint); padding-block: 0; }
-  .navgroup > button::after { display: none; }
-  .navgroup[data-here="true"] > button { box-shadow: none; }
-  .navlist { display: block; position: static; min-width: 0; background: none; border: 0; padding: 0; }
-  .navlist .nav-item { padding-block: .5rem; }
-
   .page-head, .page-head.is-home { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .6rem; }
   .page-head .mark { width: 7rem; grid-row: auto; order: -1; margin-bottom: .8rem; }
   .is-home .lede { margin-top: 1rem; }
   .lede { font-size: 1.18rem; }
   h2 { font-size: 1.7rem; margin-top: 2.6rem; }
 
-  /* The whole route stays in frame; the empty right-hand hills run off it. */
-  .valley-sheet { width: 128vw; margin-left: calc(var(--gutter) * -1); margin-top: .5rem; }
+  /* The whole route stays in frame; the empty right-hand hills run off it. Cut
+     here and not by the page: a phone widens its whole layout to fit a child
+     that sticks out, clipped or not. */
+  .valley { margin-inline: calc(var(--gutter) * -1); overflow: hidden; }
+  .valley .figcap { padding-inline: var(--gutter); }
+  .valley-sheet { width: 128%; margin-left: 0; margin-top: .5rem; }
   .route-case { stroke-width: 24; } .route { stroke-width: 15; }
   .pin-timure, .pin-peak { display: none; }
   .pin-start span { left: auto; right: -1.6rem; top: auto; bottom: 11px; }
