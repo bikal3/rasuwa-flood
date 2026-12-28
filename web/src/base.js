@@ -25,3 +25,6 @@ export const href = (id) => {
   if (!r) throw new Error(`no route "${id}"`);
   return `${BASE}${r.path}${r.path ? "/" : ""}`;
 };
+
+/** Which route this page is, for the shared pieces that draw something per page. */
+export const PAGE = (root && root.dataset.page) || "home";

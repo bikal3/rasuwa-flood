@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { Mark } from "./art.jsx";
 import { ROUTES } from "./routes.mjs";
 import { DATA, href } from "./base.js";
 import { longDate } from "./ui.jsx";
 import PAGES from "./pages.jsx";
 
 /**
- * The app shell: sidebar, page, foot.
+ * The app shell: masthead, page, contents, foot.
  *
  * Every page needs summary.json, so the fetch, the loading state and the error
  * state live here once rather than nine times. late.json rides along as
@@ -20,7 +21,8 @@ import PAGES from "./pages.jsx";
 export default function Shell({ page }) {
   const [s, setS] = useState(null);
   const [err, setErr] = useState(null);
-  const [navOpen, setNavOpen] = useState(false);
+  // Which group's menu is down. On a phone one button opens the lot instead.
+  const [open, setOpen] = useState(null);
 
   useEffect(() => {
     const get = (f) =>
@@ -33,11 +35,17 @@ export default function Shell({ page }) {
       .catch((e) => setErr(String(e)));
   }, []);
 
-  // The overlay closes the drawer on a phone; on a desktop the class is inert.
   useEffect(() => {
-    document.body.classList.toggle("nav-open", navOpen);
-    return () => document.body.classList.remove("nav-open");
-  }, [navOpen]);
+    if (!open) return undefined;
+    const away = (e) => !e.target.closest?.(".masthead") && setOpen(null);
+    const esc = (e) => e.key === "Escape" && setOpen(null);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
 
   const i = Math.max(0, ROUTES.findIndex((r) => r.id === page));
   const route = ROUTES[i];
@@ -45,80 +53,60 @@ export default function Shell({ page }) {
 
   return (
     <>
-      <button
-        className="sidebar-toggle"
-        aria-label="Toggle navigation"
-        aria-expanded={navOpen}
-        onClick={() => setNavOpen((v) => !v)}
-      >
-        ☰
-      </button>
-
-      <div className="app">
-        <aside className="sidebar">
-          <a className="brand" href={href("home")}>
-            <span className="mark" aria-hidden="true">🌊</span>
-            <span>
-              <b>Rasuwa Flood 2026</b>
-              <span className="sub">Bhote Koshi · Nepal</span>
-            </span>
-          </a>
-
-          <nav aria-label="Pages">
-            {ROUTES.map((r, n) => (
-              <div key={r.id}>
-                {r.group && r.group !== ROUTES[n - 1]?.group && (
-                  <div className="group-label">{r.group}</div>
-                )}
-                <a
-                  className="nav-item"
-                  href={href(r.id)}
-                  aria-current={r.id === route.id ? "page" : undefined}
-                >
-                  <span className="icon" aria-hidden="true">{r.icon}</span>
-                  {r.label}
-                </a>
+      <div className="masthead">
+        <a className="brand" href={href("home")}>
+          <Mark id="home" />
+          <b>Rasuwa Flood 2026</b>
+        </a>
+        <button className="menu-toggle" aria-expanded={open === "all"}
+                onClick={() => setOpen(open === "all" ? null : "all")}>
+          {open === "all" ? "Close" : "Menu"}
+        </button>
+        <nav aria-label="Pages" data-open={open === "all"}>
+          <NavItem r={ROUTES[0]} here={route} />
+          {GROUPS.map((g) => (
+            <div className="navgroup" key={g} data-open={open === g} data-here={route.group === g}>
+              <button aria-expanded={open === g || open === "all"} onClick={() => setOpen(open === g ? null : g)}>
+                {g}
+              </button>
+              <div className="navlist">
+                {ROUTES.filter((r) => r.group === g).map((r) => <NavItem key={r.id} r={r} here={route} />)}
               </div>
-            ))}
-          </nav>
-
-          <div className="foot">
-            <p className="warn">
-              ⚠️ Unreviewed analysis. Thresholds are the study design's, not
-              calibrated; nothing here is a validated classifier.
-            </p>
-            <p className="caption">
-              26 Aug 2026 · Rasuwagadhi to the Narayani
-              {s ? ` · ${Math.round(s.areas["ROI area"])} km² studied` : ""}
-            </p>
-            <a className="badge" href="https://github.com/bikal3/rasuwa-flood">
-              <span className="left">GitHub</span>
-              <span className="right">bikal3/rasuwa-flood</span>
-            </a>
-          </div>
-        </aside>
-
-        <main id="main">
-          {err ? (
-            <>
-              <h1 className="page-title">Data not loaded</h1>
-              <p className="lede">
-                {err}. Run <code>python pipeline/stage4_hot.py</code>, then{" "}
-                <code>node web/build.mjs</code>.
-              </p>
-            </>
-          ) : !s ? (
-            <p className="lede">Loading…</p>
-          ) : (
-            <>
-              <Page s={s} />
-              <Pager prev={ROUTES[i - 1]} next={ROUTES[i + 1]} />
-              <SiteFoot s={s} />
-            </>
-          )}
-        </main>
+            </div>
+          ))}
+        </nav>
       </div>
+
+      <main id="main">
+        {err ? (
+          <>
+            <h1 className="page-title">Data not loaded</h1>
+            <p className="lede">
+              {err}. Run <code>python pipeline/stage4_hot.py</code>, then{" "}
+              <code>node web/build.mjs</code>.
+            </p>
+          </>
+        ) : !s ? (
+          <p className="lede">Loading…</p>
+        ) : (
+          <>
+            <Page s={s} />
+            <Pager prev={ROUTES[i - 1]} next={ROUTES[i + 1]} />
+            <SiteFoot s={s} />
+          </>
+        )}
+      </main>
     </>
+  );
+}
+
+const GROUPS = [...new Set(ROUTES.map((r) => r.group).filter(Boolean))];
+
+function NavItem({ r, here }) {
+  return (
+    <a className="nav-item" href={href(r.id)} aria-current={r.id === here.id ? "page" : undefined}>
+      {r.label}
+    </a>
   );
 }
 
@@ -130,13 +118,13 @@ function Pager({ prev, next }) {
       {prev && (
         <a href={href(prev.id)}>
           <small>Previous</small>
-          <b>{prev.icon} {prev.label}</b>
+          <b>{prev.label}</b>
         </a>
       )}
       {next && (
         <a className="next" href={href(next.id)}>
           <small>Next</small>
-          <b>{next.label} {next.icon}</b>
+          <b>{next.label}</b>
         </a>
       )}
     </nav>
@@ -146,6 +134,18 @@ function Pager({ prev, next }) {
 function SiteFoot({ s }) {
   return (
     <footer>
+      {/* The menu keeps its groups folded, so every page also ends on the whole
+          contents, unfolded. */}
+      <nav className="contents" aria-label="Contents">
+        {GROUPS.map((g) => (
+          <div key={g}>
+            <h2>{g}</h2>
+            {ROUTES.filter((r) => r.group === g).map((r) => (
+              <a key={r.id} href={href(r.id)}><Mark id={r.id} />{r.label}</a>
+            ))}
+          </div>
+        ))}
+      </nav>
       <p>
         <strong>Unreviewed analysis, not an operational damage assessment.</strong>{" "}
         Presence in a source export is not evidence of damage; only the{" "}
@@ -168,7 +168,8 @@ function SiteFoot({ s }) {
             computed {longDate(s.vintage.generated)}. Mapping continues for
             months after a response opens, so every count here is a floor.
           </>
-        )}
+        )}{" "}
+        Source code: <a href="https://github.com/bikal3/rasuwa-flood">github.com/bikal3/rasuwa-flood</a>.
       </p>
     </footer>
   );

@@ -1,4 +1,6 @@
 /** Small shared presentation pieces. */
+import { Mark } from "./art.jsx";
+import { PAGE } from "./base.js";
 
 /**
  * Ask the map to fly somewhere. A DOM CustomEvent rather than context or a ref
@@ -26,12 +28,16 @@ export const longDate = (iso) =>
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
 
-/** The heading block every page opens on. */
+/** The heading block every page opens on, with that page's drawn mark. The
+ *  overview goes without: it has the whole valley. */
 export function PageHead({ kicker, title, lede, children }) {
   return (
-    <header>
-      {kicker && <p className="page-kicker">{kicker}</p>}
-      <h1 className="page-title">{title}</h1>
+    <header className={PAGE === "home" ? "page-head is-home" : "page-head"}>
+      <div>
+        {kicker && <p className="page-kicker">{kicker}</p>}
+        <h1 className="page-title">{title}</h1>
+      </div>
+      {PAGE !== "home" && <Mark id={PAGE} />}
       {lede && <p className="lede">{lede}</p>}
       {children}
     </header>

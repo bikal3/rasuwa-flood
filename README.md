@@ -132,6 +132,7 @@ python pipeline/stage3_corridor.py
 python pipeline/stage4_hot.py --refresh      # drop --refresh to reuse data/hot/
 python pipeline/stage5_overlays.py
 python pipeline/stage6_late.py               # the post-monsoon check, optional
+python pipeline/stage7_drawing.py            # the front page's drawing, needs stage 1 only
 
 cd web && npm install
 node build.mjs                               # -> ../site/
@@ -153,6 +154,7 @@ own directory.
 | 4 | `pipeline/stage4_hot.py` | HOT ground survey, validation scores, the site's data |
 | 5 | `pipeline/stage5_overlays.py` | the before/after slider's images, and the share card |
 | 6 | `pipeline/stage6_late.py` | the post-monsoon optical check on stage 2's mask, and the site's `late.json` |
+| 7 | `pipeline/stage7_drawing.py` | the pen drawing of the valley and the two profiles, all from the DEM |
 | | `web/` | the eleven-page static site |
 
 Each stage reads the previous one's files off disk and nothing else. No stage
@@ -218,6 +220,13 @@ and `build.mjs` writes a real directory per entry, so the browser's own
 navigation does the work and no host needs a rewrite rule. `build.mjs`'s own
 docstring says how, and `web/src/MapView.jsx` and `gestures.js` say why the two
 interactive maps behave as they do.
+
+**A drawn atlas.** The front page is a pen drawing of the valley, and it is the
+elevation model: `stage7_drawing.py` runs each stroke down a real slope and
+`web/src/art.jsx` lays the flood's traced route over it. The other drawings live
+in `art.jsx` too, and each caption says whether it is measured or a schematic.
+Ochre is the flood wherever it is drawn; red, blue and teal keep the meanings the
+map gives them.
 
 Every figure on every page is read from `summary.json` at load time, so the prose
 cannot drift from what the pipeline computed. `stage4_hot.py` writes

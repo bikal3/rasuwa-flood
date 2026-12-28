@@ -119,10 +119,10 @@ for (const route of ROUTES) {
   // The shell: every page carries the whole site's navigation, and marks itself.
   const nav = [...p.root.querySelectorAll(".nav-item")];
   want(nav.length === ROUTES.length,
-    `${at} sidebar has ${nav.length} links, expected ${ROUTES.length}`);
+    `${at} menu has ${nav.length} links, expected ${ROUTES.length}`);
   const current = nav.filter((a) => a.getAttribute("aria-current") === "page");
   want(current.length === 1 && current[0].textContent.includes(route.label),
-    `${at} does not mark itself current in the sidebar`);
+    `${at} does not mark itself current in the menu`);
   want(p.root.querySelector("h1.page-title"), `${at} has no page title`);
   want(p.root.querySelector("footer"), `${at} has no footer`);
 
@@ -160,6 +160,9 @@ async function exists(p) {
   want(root.querySelector(".callout.alert"), `${at} lost the "not an operational assessment" warning`);
   want(root.querySelectorAll("a.card").length >= 6, `${at} is missing its explore cards`);
   want(root.querySelector(".maprow.short"), `${at} has no overview map`);
+  want(root.querySelector(".valley .route")?.getAttribute("d")?.length > 1000
+    && root.querySelectorAll(".pin").length >= 6, `${at} the valley drawing lost its route or its place names`);
+  want(await exists("/data/valley.webp"), `${at} the valley drawing is missing`);
 }
 
 /* ── Flood map ────────────────────────────────────────────────────────────── */
@@ -277,6 +280,8 @@ async function exists(p) {
     "[how] an explainer has no summary, so nothing opens it");
   want(pages.how.text.includes("Height Above Nearest Drainage"),
     "[how] no longer explains what HAND is");
+
+  want(pages.how.root.querySelectorAll(".plate svg").length === 3, "[how] a drawn figure is missing");
 
   want(pages.glossary.root.querySelectorAll(".deflist > div").length >= 12,
     "[glossary] has lost entries");

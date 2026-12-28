@@ -5,6 +5,7 @@ import {
   Bars, Callout, DefList, Explain, Figcap, Metric, PageHead, Table, fmt, int,
   longDate,
 } from "./ui.jsx";
+import { CrossSection, LongProfile, Mark, TwoSatellites, Valley } from "./art.jsx";
 import { C } from "./layers.js";
 import { DATA, href } from "./base.js";
 
@@ -54,6 +55,8 @@ function Home({ s }) {
         title="The flood the terrain already knew about"
         lede="Ice and rock broke off a glacier in the Langtang range and became a flood that took a border crossing, a highway and most of two villages with it. This site is what the flood did, and how far you could have predicted it from the shape of the land alone."
       />
+
+      <Valley />
 
       <Callout kind="alert">
         <p>
@@ -141,19 +144,19 @@ function Home({ s }) {
 
       <h2>Explore</h2>
       <div className="cards">
-        <ExploreCard id="how" title="💡 How it works"
+        <ExploreCard id="how" title="How it works"
           text="How falling ice and rock becomes a flood, what height above the river means, and why this needs two different satellites." />
-        <ExploreCard id="terrain" title="⛰️ Terrain corridor"
+        <ExploreCard id="terrain" title="Terrain corridor"
           text="The finding: a corridor drawn from elevation alone holds almost every recorded loss." />
-        <ExploreCard id="test" title="🎚️ Test it yourself"
+        <ExploreCard id="test" title="Test it yourself"
           text="Move the height limit and see which destroyed and standing buildings it catches." />
-        <ExploreCard id="compare" title="🛰️ Before & after"
+        <ExploreCard id="compare" title="Before & after"
           text="The Trishuli at Betrawati on 12 and 27 August, on a draggable divider." />
-        <ExploreCard id="exposure" title="👥 Damage & exposure"
+        <ExploreCard id="exposure" title="Damage & exposure"
           text="What sat inside the water, counted by impact zone from Rasuwagadhi south." />
-        <ExploreCard id="satellites" title="📡 Satellite detection"
+        <ExploreCard id="satellites" title="Satellite detection"
           text="What the sensors caught, what they missed, and why the miss is mostly river." />
-        <ExploreCard id="downloads" title="⬇️ Data & sources"
+        <ExploreCard id="downloads" title="Data & sources"
           text="Every layer as GeoJSON, and the statistics file behind every figure on this site." />
       </div>
     </>
@@ -163,6 +166,7 @@ function Home({ s }) {
 function ExploreCard({ id, title, text }) {
   return (
     <a className="card" href={href(id)}>
+      <Mark id={id} />
       <h3>{title}</h3>
       <p>{text}</p>
       <span className="go">Open →</span>
@@ -181,6 +185,12 @@ function How({ s }) {
         title="How it works"
         lede="Five things worth knowing to make sense of the numbers on this site. No prior knowledge assumed: start here if any of the analysis pages lost you."
       />
+
+      <LongProfile />
+      <div className="cols">
+        <CrossSection limit={s.event.hand_max_m} />
+        <TwoSatellites />
+      </div>
 
       <div className="cols explainers">
       <Explain q="How falling ice and rock becomes a flood">
@@ -410,7 +420,7 @@ function Compare({ s }) {
 
       <div className="cards">
         <div className="card">
-          <h3>☁️ Without cloud filter</h3>
+          <h3>Without cloud filter</h3>
           <p>
             Every pixel the satellite returned on the day, cloud included. It is
             what the instrument actually delivered, and on 27 August that includes
@@ -418,7 +428,7 @@ function Compare({ s }) {
           </p>
         </div>
         <div className="card">
-          <h3>🔍 With cloud filter</h3>
+          <h3>With cloud filter</h3>
           <p>
             The same two frames with cloud, shadow and snow dropped pixel by
             pixel. What is left is real ground, and the transparent holes are

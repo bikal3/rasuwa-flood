@@ -102,7 +102,7 @@ await writeFile(
     "{{cards}}",
     ROUTES.map((r) =>
       `    <a class="card" href="/${r.path}${r.path ? "/" : ""}">\n`
-      + `      <h3><span aria-hidden="true">${r.icon}</span> ${esc(r.label)}</h3>\n`
+      + `      <h3>${esc(r.label)}</h3>\n`
       + `      <p>${esc(r.desc)}</p>\n`
       + `      <span class="go">Open →</span>\n`
       + "    </a>"

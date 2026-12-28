@@ -26,10 +26,10 @@ export const SHARE = {
 };
 
 /**
- * Every page on the site, in sidebar order.
+ * Every page on the site, in menu order.
  *
  * One table, read by three things that would otherwise drift apart: build.mjs
- * writes an index.html per entry, Shell.jsx draws the sidebar from it, and
+ * writes an index.html per entry, Shell.jsx draws the menu and the contents from it, and
  * main.jsx picks which component to render from the id the build stamped onto
  * the page. Adding a route here adds it to all three.
  *
@@ -42,66 +42,66 @@ export const SHARE = {
  */
 export const ROUTES = [
   {
-    id: "home", path: "", icon: "🏔️", label: "Overview",
+    id: "home", path: "", label: "Overview",
     title: "Rasuwa Flood 2026",
     desc: "What the 26 August 2026 debris flood did to the Bhote Koshi valley, and how it was measured from satellites and terrain.",
   },
   {
-    id: "map", path: "map", group: "Explore data", icon: "🗺️",
+    id: "map", path: "map", group: "Explore data",
     label: "Flood map",
     title: "Flood map",
     desc: "Fourteen layers over the Rasuwagadhi-to-Narayani corridor: what the ground survey observed, and what this pipeline derived.",
   },
   {
-    id: "compare", path: "compare", group: "Explore data", icon: "🛰️",
+    id: "compare", path: "compare", group: "Explore data",
     label: "Before & after",
     title: "Before & after",
     desc: "Satellite imagery of the same ground before and after the flood, optical and radar, on a draggable divider.",
   },
   {
-    id: "test", path: "test-it", group: "Explore data", icon: "🎚️",
+    id: "test", path: "test-it", group: "Explore data",
     label: "Test it yourself",
     title: "Test it yourself",
     desc: "Move a height limit up and down the valley and see how many destroyed and standing buildings it catches.",
   },
   {
-    id: "terrain", path: "terrain", group: "Analysis", icon: "⛰️",
+    id: "terrain", path: "terrain", group: "Analysis",
     label: "Terrain corridor",
     title: "Terrain corridor",
     desc: "A flood corridor drawn from elevation alone holds almost every recorded loss, at 21 times its own base rate.",
   },
   {
-    id: "satellites", path: "satellites", group: "Analysis", icon: "📡",
+    id: "satellites", path: "satellites", group: "Analysis",
     label: "Satellite detection",
     title: "Satellite detection",
     desc: "What Sentinel-1 and Sentinel-2 caught of the flood, what they missed, and why the miss is mostly river that was already river.",
   },
   {
-    id: "exposure", path: "exposure", group: "Analysis", icon: "👥",
+    id: "exposure", path: "exposure", group: "Analysis",
     label: "Damage & exposure",
     title: "Damage & exposure",
     desc: "Buildings, roads, bridges and hydropower inside the observed flood extent, counted by impact zone.",
   },
   {
-    id: "how", path: "how-it-works", group: "Understand", icon: "💡",
+    id: "how", path: "how-it-works", group: "Understand",
     label: "How it works",
     title: "How it works",
     desc: "How falling ice and rock becomes a flood, what height above the river means, and why mapping one needs both a camera satellite and a radar satellite.",
   },
   {
-    id: "glossary", path: "glossary", group: "Understand", icon: "📖",
+    id: "glossary", path: "glossary", group: "Understand",
     label: "Glossary",
     title: "Glossary",
     desc: "Every term this site uses, in plain language: debris flood, HAND, backscatter, change detection, base rate.",
   },
   {
-    id: "method", path: "method", group: "Reference", icon: "📋",
+    id: "method", path: "method", group: "Reference",
     label: "Method & limits",
     title: "Method & limits",
     desc: "The six-stage pipeline, the two rules the analysis rests on, and everything this method cannot tell you.",
   },
   {
-    id: "downloads", path: "downloads", group: "Reference", icon: "⬇️",
+    id: "downloads", path: "downloads", group: "Reference",
     label: "Data & sources",
     title: "Data & sources",
     desc: "Every layer as GeoJSON in WGS84, the summary statistics behind every figure on the site, and where the source data came from.",
