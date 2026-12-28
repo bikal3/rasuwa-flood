@@ -4,6 +4,7 @@
 
 Reads   data/raster/dem.tif                    (stage 1)
 Writes  web/public/data/valley.webp            the ink, on white; the page multiplies it
+        web/public/data/skyline.webp           its top strip, for every other page
         web/public/data/drawing.json           the flood's path and the place names
                                                in the drawing's own coordinates,
                                                and two real profiles
@@ -195,7 +196,12 @@ def main():
     # On white, not transparent: an alpha channel this busy triples the file. The
     # page multiplies it onto its paper, which leaves the ink and drops the white.
     dest = cfg.ROOT / "web" / "public" / "data"
-    Image.fromarray(rgba[..., :3]).save(dest / "valley.webp", quality=38, method=6)
+    ink = Image.fromarray(rgba[..., :3])
+    ink.save(dest / "valley.webp", quality=38, method=6)
+    # The skyline alone, for the sidebar and the banner on every other page, so a
+    # reader who lands on one of those does not fetch the whole valley for it.
+    ink.crop((0, 40, WIDTH, 600)).resize((WIDTH * 3 // 4, 420)).save(
+        dest / "skyline.webp", quality=36, method=6)
 
     # -- what the page draws on top, in the same pixels ---------------------------
     def at(r, c, h):

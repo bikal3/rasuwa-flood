@@ -76,64 +76,107 @@ a:hover { background: var(--ochre-wash); }
 
 #root { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
 
+/* The skyline strip: on paper it is multiplied in, on ink it is turned to light
+   lines and screened in. */
+.skyline { background: url(data/skyline.webp) var(--along, 88%) 0 / auto 100% no-repeat; mix-blend-mode: multiply; }
+
+/* The one solid block of ink on the page, so the sheet beside it reads as paper. */
 .sidebar {
-  position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
-  border-right: 1.5px solid var(--ink); padding: 1.3rem .9rem 1.5rem; font-family: var(--sans);
+  position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; isolation: isolate;
+  background: var(--ink); color: var(--paper); padding: 1.2rem 0 1.1rem .9rem; font-family: var(--sans);
 }
+.sidebar .mark path { stroke: var(--paper); }
+.sidebar .mark .wash { stroke: none; }
+.sidebar :focus-visible { outline-offset: -3px; }
 .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; padding: 0 .5rem; }
 .brand:hover { background: none; }
-.brand .mark { width: 3.1rem; flex: none; }
-.brand b { font-family: var(--serif); font-weight: 800; font-size: 1.3rem; line-height: 1.05; }
+.brand .mark { width: 3.4rem; flex: none; }
+.brand b { display: block; font-family: var(--serif); font-weight: 800; font-size: 1.3rem; line-height: 1.02; }
+.brand small { display: block; font-size: .95rem; line-height: 1.2; color: #a9bac6; margin-top: .2rem; }
 
-.sidebar nav { margin-top: 1.3rem; }
-.navgroup h2 { font: 400 .98rem/1.2 var(--sans); letter-spacing: 0; color: var(--ink-faint); margin: 1.15rem 0 .25rem .5rem; }
+.sidebar nav { margin-top: 1.1rem; flex: none; }
+.navgroup h2 { font: 400 .95rem/1.2 var(--sans); letter-spacing: 0; color: #a9bac6; margin: .85rem 0 .15rem .5rem; }
 .nav-item {
-  display: flex; align-items: center; gap: .75rem; padding: .3rem .5rem;
-  font: 500 1.06rem/1.25 var(--sans); text-decoration: none;
+  display: flex; align-items: center; gap: .75rem; padding: .22rem .5rem;
+  font: 500 1.05rem/1.25 var(--sans); text-decoration: none;
 }
-.nav-item:hover { background: var(--ice); }
-.nav-item[aria-current="page"] { font-weight: 800; background: var(--ochre-wash); }
+.nav-item:hover { background: #263a56; }
+/* The open page is an index tab: paper, running straight into the sheet. */
+.nav-item[aria-current="page"] { font-weight: 800; background: var(--paper); color: var(--ink); }
+.nav-item[aria-current="page"] .mark path { stroke: var(--ink); }
 .nav-item .mark { width: 2.3rem; flex: none; }
 .nav-item .mark path { stroke-width: 3.2; }
 .nav-item .mark .thin { display: none; }
-.menu-toggle {
-  display: none; font: 500 1.06rem/1.3 var(--sans); color: var(--ink); background: none;
-  border: 1.5px solid var(--ink); padding: .45rem .8rem; cursor: pointer;
+.nav-item .mark .wash, .nav-item[aria-current="page"] .mark .wash { stroke: none; }
+
+/* Takes whatever height the links and the notes leave, and none on a short window. */
+.side-view {
+  flex: 1 1 0; min-height: 0; max-height: 19rem; margin: auto 0 0 -.9rem;
+  filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; opacity: .85;
 }
+.side-foot { flex: none; padding: .7rem 1rem 0 .5rem; font-size: .93rem; line-height: 1.35; color: #c3d0d8; }
+.side-foot p { margin: .45rem 0 0; }
+.side-foot b { color: var(--ochre); }
+.side-foot a { white-space: nowrap; }
+.side-foot a:hover { background: #263a56; }
+
+.menu-toggle {
+  display: none; font: 500 1.06rem/1.3 var(--sans); color: inherit; background: none;
+  border: 1.5px solid currentColor; padding: .45rem .8rem; cursor: pointer;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
-main { width: 100%; max-width: 84rem; margin: 0 auto; padding: 1rem var(--gutter) 4rem; }
+main { width: 100%; max-width: 104rem; margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
 h1, h2, h3, h4 { text-wrap: balance; }
 .page-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end;
-  border-bottom: 1.5px solid var(--ink); padding: 1.6rem 0 1.5rem; margin-bottom: 2rem;
+  /* Out to both edges of the sheet, with the words still on the column. */
+  --out: calc((100vw - var(--side) - 100%) / 2);
+  --words: 40rem;
+  position: relative; isolation: isolate; align-content: center; min-height: 17rem;
+  margin: 0 calc(var(--out) * -1) 2.2rem; padding: 1.8rem var(--out) 1.7rem;
+  background: var(--ice); border-bottom: 1.5px solid var(--ink);
 }
-.page-head .mark { width: clamp(6.5rem, 17vw, 13rem); grid-row: span 2; }
+/* The valley's skyline, a different stretch of it for each page. It starts where
+   the words stop: type over hatching cannot be read. */
+.banner {
+  position: absolute; z-index: -1; inset: 0 0 0 calc(var(--out) + var(--words) + 1rem); background-size: auto 112%;
+  mask-image: linear-gradient(to right, transparent, #000 9rem);
+}
+/* The page's mark, set into it as an inset is set into a map. */
+.page-head .mark {
+  width: clamp(7rem, 13vw, 11.5rem); grid-row: span 2; align-self: center;
+  background: var(--sheet); border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px;
+  padding: 1rem 1.1rem;
+}
 .page-kicker { font: 500 1.06rem/1.3 var(--sans); color: var(--ink-soft); margin: 0 0 .4rem; }
 h1.page-title {
   font-weight: 800; font-size: clamp(2.3rem, 5vw, 3.9rem); line-height: 1; letter-spacing: -.018em;
   margin: 0; max-width: 18ch;
 }
-.lede { font-size: 1.3rem; line-height: 1.45; color: var(--ink-soft); margin: 1rem 0 0; max-width: 46rem; }
+.lede { font-size: 1.3rem; line-height: 1.45; color: var(--ink-soft); margin: 1rem 0 0; max-width: var(--words, 46rem); }
 
 /* The overview: title one side, the story in two sentences the other, and the
    drawing's sky directly under both. */
 .page-head.is-home {
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); border: 0; margin: 0; padding-bottom: 0;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-content: end; min-height: 0;
+  background: none; border: 0; margin: 0; padding: 2.2rem 0 0;
 }
 .is-home h1.page-title { font-size: clamp(2.7rem, 5.9vw, 5.3rem); line-height: .95; max-width: 15ch; }
-.is-home .lede { margin: 0 0 .3rem; }
+.is-home .lede { margin: 0 0 .3rem; max-width: 46rem; }
 
 h2 { font-weight: 800; font-size: 1.95rem; line-height: 1.1; letter-spacing: -.01em; margin: 3.4rem 0 .7rem; }
 h3 { font-weight: 700; font-size: 1.3rem; line-height: 1.2; margin: 1.9rem 0 .35rem; }
 p { margin: .8rem 0; }
-main > p { max-width: 46rem; }
+main > p { max-width: 54rem; }
 .muted { color: var(--ink-soft); }
 .figcap {
   font-family: var(--sans); font-size: 1.02rem; line-height: 1.42; color: var(--ink-soft);
-  margin: .8rem 0 1.8rem; max-width: 46rem;
+  margin: .8rem 0 1.8rem; max-width: 58rem;
 }
 .figcap b { color: var(--ink); font-weight: 700; }
 hr { border: 0; margin: 0; }
@@ -197,10 +240,10 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 /* ── Drawn figures ───────────────────────────────────────────────────────── */
 
 .plate { margin: 1.5rem 0 0; }
-.plate svg { display: block; width: 100%; height: auto; }
+.plate svg { display: block; width: 100%; height: auto; background: var(--sheet); border: 1.5px solid var(--ink); }
 .plate text { font: 500 15px var(--sans); fill: var(--ink-soft); }
 .plate text.hand { font: 400 17px var(--hand); fill: var(--ink); }
-.plate text.on-hatch { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; }
+.plate text.on-hatch { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--sheet); stroke-width: 6px; }
 .plate .hatch { stroke: var(--ink); stroke-width: 1.1; opacity: .5; }
 .plate .rule { stroke: var(--line-soft); }
 .plate .lead { stroke: var(--ink); stroke-width: 1.3; }
@@ -218,7 +261,7 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 .callout { background: var(--ice); padding: 1.1rem 1.35rem; margin: 1.5rem 0; font-size: 1.08rem; line-height: 1.48; }
 .callout.warn { background: var(--ochre-wash); }
 .callout.alert { background: var(--red-wash); }
-.callout p { margin: .5rem 0; max-width: 62rem; }
+.callout p { margin: .5rem 0; max-width: 78rem; }
 .callout p:first-child { margin-top: 0; }
 .callout p:last-child { margin-bottom: 0; }
 .callout h3 { margin: 0 0 .3rem; }
@@ -227,8 +270,10 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 
 .metrics {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-  gap: 1.6rem 2.2rem; margin: 2.2rem 0 1rem;
+  gap: 1.6rem 0; margin: 2rem 0 1.2rem; padding: 1.5rem 0;
+  background: var(--sheet); border-block: 1.5px solid var(--ink);
 }
+.metric { padding: 0 1.4rem; box-shadow: -1px 0 0 var(--line-soft); }
 .metric .value {
   font-weight: 800; font-size: clamp(2.4rem, 4vw, 3.3rem); line-height: 1; letter-spacing: -.02em;
   color: var(--teal); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap;
@@ -261,7 +306,7 @@ div.card { border-top: 1.5px solid var(--ink); padding-top: .8rem; }
 
 /* ── Tables ──────────────────────────────────────────────────────────────── */
 
-.table-wrap { overflow-x: auto; margin: 1.6rem 0 1rem; border-block: 1.5px solid var(--ink); }
+.table-wrap { overflow-x: auto; margin: 1.6rem 0 1rem; padding: 0 1.4rem; background: var(--sheet); border-block: 1.5px solid var(--ink); }
 table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 1.06rem; line-height: 1.35; }
 caption { text-align: left; padding: .7rem 0; color: var(--ink-soft); }
 caption b { color: var(--ink); font-weight: 700; }
@@ -309,7 +354,7 @@ td.n { font-variant-numeric: lining-nums tabular-nums; }
 .plain summary:hover { background: var(--ochre-wash); }
 .plain .body { padding: 0 0 .7rem 1.7rem; max-width: 48rem; }
 .plain .body p { margin: 0 0 .85rem; color: var(--ink-soft); }
-.explainers { margin-top: 2rem; }
+.explainers { margin-top: 2rem; background: var(--sheet); border-block: 1.5px solid var(--ink); padding: .5rem 1.4rem 1rem; }
 
 /* ── Notation, definitions, references ───────────────────────────────────── */
 
@@ -320,15 +365,16 @@ td.n { font-variant-numeric: lining-nums tabular-nums; }
 .eq code { background: none; padding: 0; font-size: 1rem; white-space: nowrap; }
 .eqno { font-family: var(--sans); color: var(--ink-faint); }
 
-.deflist { margin: 1.2rem 0 1.8rem; }
-.deflist > div {
-  display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: .2rem 2.5rem;
-  padding: .75rem 0; border-bottom: 1px solid var(--line-soft);
+/* Term over meaning, as many across as fit, like entries on a printed page. */
+.deflist {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 1.4rem 2.6rem;
+  margin: 1.6rem 0 2rem;
 }
-.deflist dt { font-weight: 700; font-size: 1.2rem; line-height: 1.3; }
-.deflist dd { margin: 0; color: var(--ink-soft); }
+.deflist > div { border-top: 1.5px solid var(--ink); padding-top: .55rem; }
+.deflist dt { font-weight: 800; font-size: 1.28rem; line-height: 1.25; }
+.deflist dd { margin: .15rem 0 0; color: var(--ink-soft); font-size: 1.08rem; line-height: 1.45; }
 
-.refs { list-style: none; margin: 1rem 0 1.5rem; padding: 0; max-width: 58rem; }
+.refs { list-style: none; margin: 1rem 0 1.5rem; padding: 0; }
 .refs li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); padding: .7rem 0; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
 .refno { font-family: var(--sans); color: var(--ink-faint); }
 
@@ -500,6 +546,7 @@ footer p { max-width: 62rem; margin: .6rem 0; }
 /* ── Smaller sheets ──────────────────────────────────────────────────────── */
 
 @media (max-width: 1240px) {
+  .page-head { --words: 34rem; }
   .page-head.is-home { grid-template-columns: minmax(0, 1fr); }
   .is-home .lede { margin-top: 1rem; }
 }
@@ -508,12 +555,13 @@ footer p { max-width: 62rem; margin: .6rem 0; }
   :root { --side: 0px; }
   #root { display: block; }
   .sidebar {
-    position: static; height: auto; border: 0; padding: .9rem var(--gutter) 0;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    position: static; height: auto; padding: .8rem var(--gutter);
+    flex-flow: row wrap; align-items: center; justify-content: space-between;
   }
+  .side-view, .side-foot { display: none; }
   .brand { padding: 0; }
   .menu-toggle { display: block; }
-  .sidebar nav { display: none; width: 100%; margin-top: .9rem; border-block: 1.5px solid var(--ink); padding: .8rem 0 1rem; }
+  .sidebar nav { display: none; width: 100%; margin-top: .7rem; padding-bottom: .4rem; }
   .sidebar nav[data-open="true"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
   .sidebar nav > .nav-item { grid-column: 1 / -1; }
   .maprow, .maprow.short { grid-template-columns: 1fr; height: auto; }
@@ -523,8 +571,12 @@ footer p { max-width: 62rem; margin: .6rem 0; }
 
 @media (max-width: 860px) {
   body { font-size: 1.1rem; }
-  .page-head, .page-head.is-home { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .6rem; }
-  .page-head .mark { width: 7rem; grid-row: auto; order: -1; margin-bottom: .8rem; }
+  .page-head, .page-head.is-home { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .page-head.is-home { padding-top: 1.4rem; }
+  /* The skyline becomes a strip across the top, with the mark standing on it. */
+  .page-head { padding-top: 0; --words: 100%; }
+  .page-head > .mark { width: 7rem; grid-row: auto; order: -1; margin: 1.6rem 0 1.4rem; padding: .7rem .8rem; justify-self: start; }
+  .banner { inset: 0 0 auto; width: 100%; height: 8.6rem; background-size: auto 100%; mask-image: linear-gradient(#000 70%, transparent); }
   .is-home .lede { margin-top: 1rem; }
   .lede { font-size: 1.18rem; }
   h2 { font-size: 1.7rem; margin-top: 2.6rem; }
@@ -540,7 +592,6 @@ footer p { max-width: 62rem; margin: .6rem 0; }
   .pin-start span { left: auto; right: -1.6rem; top: auto; bottom: 11px; }
 
   .bar-row { grid-template-columns: 6.4rem 1fr 3.4rem; gap: .6rem; }
-  .deflist > div { grid-template-columns: minmax(0, 1fr); }
   .hmap { height: 420px; }
   .plate { overflow-x: auto; }
   .plate.is-long svg { width: 40rem; }

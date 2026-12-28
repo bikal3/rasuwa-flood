@@ -44,6 +44,8 @@ const options = {
   target: ["es2020"],
   jsx: "automatic",
   loader: { ".png": "file", ".svg": "file" },
+  // app.css sits beside data/, so the stylesheet can name a file there as it is.
+  external: ["data/*"],
   minify: !serve,
   sourcemap: serve,
   logLevel: "info",

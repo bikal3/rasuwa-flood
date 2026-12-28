@@ -1,6 +1,7 @@
 /** Small shared presentation pieces. */
 import { Mark } from "./art.jsx";
 import { PAGE } from "./base.js";
+import { ROUTES } from "./routes.mjs";
 
 /**
  * Ask the map to fly somewhere. A DOM CustomEvent rather than context or a ref
@@ -28,11 +29,15 @@ export const longDate = (iso) =>
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
 
+/** How far along the skyline this page's banner stands: each has its own view. */
+const AT = Math.round((100 * ROUTES.findIndex((r) => r.id === PAGE)) / (ROUTES.length - 1));
+
 /** The heading block every page opens on, with that page's drawn mark. The
  *  overview goes without: it has the whole valley. */
 export function PageHead({ kicker, title, lede, children }) {
   return (
     <header className={PAGE === "home" ? "page-head is-home" : "page-head"}>
+      {PAGE !== "home" && <div className="banner skyline" style={{ "--along": `${AT}%` }} />}
       <div>
         {kicker && <p className="page-kicker">{kicker}</p>}
         <h1 className="page-title">{title}</h1>

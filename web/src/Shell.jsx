@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Mark } from "./art.jsx";
 import { ROUTES } from "./routes.mjs";
 import { DATA, href } from "./base.js";
-import { longDate } from "./ui.jsx";
+import { PageHead, int, longDate } from "./ui.jsx";
 import PAGES from "./pages.jsx";
 
 /**
@@ -43,7 +43,10 @@ export default function Shell({ page }) {
       <aside className="sidebar">
         <a className="brand" href={href("home")}>
           <Mark id="home" />
-          <b>Rasuwa Flood 2026</b>
+          <span>
+            <b>Rasuwa Flood 2026</b>
+            <small>Bhote Koshi, Nepal</small>
+          </span>
         </a>
         <button className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
@@ -57,6 +60,18 @@ export default function Shell({ page }) {
             </div>
           ))}
         </nav>
+        <div className="side-view skyline" aria-hidden="true" />
+        <div className="side-foot">
+          <p>
+            <b>Unreviewed analysis.</b> Thresholds are the study design's, not
+            calibrated; nothing here is a validated classifier.
+          </p>
+          <p>
+            26 Aug 2026, Rasuwagadhi to the Narayani
+            {s ? `, ${int(Math.round(s.areas["ROI area"]))} km² studied` : ""}.{" "}
+            <a href="https://github.com/bikal3/rasuwa-flood">Code on GitHub</a>
+          </p>
+        </div>
       </aside>
 
       <main id="main">
@@ -69,7 +84,8 @@ export default function Shell({ page }) {
             </p>
           </>
         ) : !s ? (
-          <p className="lede">Loading…</p>
+          // The page's own banner without its words, so it arrives as itself.
+          <PageHead title={<span className="sr-only">Loading</span>} />
         ) : (
           <>
             <Page s={s} />
