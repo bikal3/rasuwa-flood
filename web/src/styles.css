@@ -118,8 +118,14 @@ a:hover { background: var(--ochre-wash); }
 .side-foot { flex: none; padding: .7rem 1rem 0 .5rem; font-size: .93rem; line-height: 1.35; color: #c3d0d8; }
 .side-foot p { margin: .45rem 0 0; }
 .side-foot b { color: var(--ochre); }
-.side-foot a { white-space: nowrap; }
-.side-foot a:hover { background: #263a56; }
+.badge {
+  display: inline-flex; margin-top: .75rem; border-radius: 4px; overflow: hidden;
+  font: 400 .72rem/1.95 var(--mono); color: #fff; text-decoration: none;
+}
+.badge span { padding: 0 .5rem; }
+.badge .left { background: #0b1626; }
+.badge .right { background: #4b5d75; }
+.badge:hover .right { background: #5d718b; }
 
 .menu-toggle {
   display: none; font: 500 1.06rem/1.3 var(--sans); color: inherit; background: none;
@@ -129,13 +135,16 @@ a:hover { background: var(--ochre-wash); }
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
-main { width: 100%; max-width: 104rem; margin: 0 auto; padding: 0 var(--gutter) 4rem; }
+/* A container, so what bleeds to the edges measures the sheet (100cqw) and not the
+   window: 100vw counts the scrollbar, and laid the banner over the sidebar. */
+main { container-type: inline-size; min-width: 0; }
+.sheet { max-width: 104rem; margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
 h1, h2, h3, h4 { text-wrap: balance; }
 .page-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end;
   /* Out to both edges of the sheet, with the words still on the column. */
-  --out: calc((100vw - var(--side) - 100%) / 2);
+  --out: calc((100cqw - 100%) / 2);
   --words: 40rem;
   position: relative; isolation: isolate; align-content: center; min-height: 17rem;
   margin: 0 calc(var(--out) * -1) 2.2rem; padding: 1.8rem var(--out) 1.7rem;
@@ -172,7 +181,7 @@ h1.page-title {
 h2 { font-weight: 800; font-size: 1.95rem; line-height: 1.1; letter-spacing: -.01em; margin: 3.4rem 0 .7rem; }
 h3 { font-weight: 700; font-size: 1.3rem; line-height: 1.2; margin: 1.9rem 0 .35rem; }
 p { margin: .8rem 0; }
-main > p { max-width: 54rem; }
+.sheet > p { max-width: 54rem; }
 .muted { color: var(--ink-soft); }
 .figcap {
   font-family: var(--sans); font-size: 1.02rem; line-height: 1.42; color: var(--ink-soft);
@@ -208,7 +217,7 @@ code { font-family: var(--mono); font-size: .8em; background: var(--ice); paddin
 
 .valley { margin: 0 0 2.5rem; }
 .valley-sheet {
-  --w: min(100vw - var(--side), 118rem);
+  --w: min(100cqw, 118rem);
   position: relative; width: var(--w); margin-left: calc(50% - var(--w) / 2); margin-top: -1.2rem;
 }
 .valley img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
@@ -542,6 +551,9 @@ td.n { font-variant-numeric: lining-nums tabular-nums; }
 
 footer { margin-top: 3rem; padding-top: 1.8rem; border-top: 1.5px solid var(--ink); font: 400 1rem/1.45 var(--sans); color: var(--ink-soft); }
 footer p { max-width: 62rem; margin: .6rem 0; }
+
+/* The 404 page has no sidebar to carry the name. */
+.sheet > .brand { padding: 1.4rem 0 1.6rem; }
 
 /* ── Smaller sheets ──────────────────────────────────────────────────────── */
 

@@ -68,13 +68,16 @@ export default function Shell({ page }) {
           </p>
           <p>
             26 Aug 2026, Rasuwagadhi to the Narayani
-            {s ? `, ${int(Math.round(s.areas["ROI area"]))} km² studied` : ""}.{" "}
-            <a href="https://github.com/bikal3/rasuwa-flood">Code on GitHub</a>
+            {s ? `, ${int(Math.round(s.areas["ROI area"]))} km² studied` : ""}
           </p>
+          <a className="badge" href="https://github.com/bikal3/rasuwa-flood">
+            <span className="left">GitHub</span>
+            <span className="right">bikal3/rasuwa-flood</span>
+          </a>
         </div>
       </aside>
 
-      <main id="main">
+      <main id="main"><div className="sheet">
         {err ? (
           <>
             <h1 className="page-title">Data not loaded</h1>
@@ -93,7 +96,7 @@ export default function Shell({ page }) {
             <SiteFoot s={s} />
           </>
         )}
-      </main>
+      </div></main>
     </>
   );
 }

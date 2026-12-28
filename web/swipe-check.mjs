@@ -187,6 +187,20 @@ const wide = await evaluate("innerWidth");
 want(wide === 390, `home: something stretches a 390px phone to ${wide}px`);
 await send("Emulation.clearDeviceMetricsOverride");
 
+// The banner bleeds to the edges of its column. Measured off the window, it ran
+// under a scrollbar on one side and over the sidebar on the other, which no check
+// here could see: this Chrome hides its scrollbars. Padding stands in for one.
+await send("Page.navigate", { url: `${origin}glossary/` });
+await sleep(1500);
+const edge = await evaluate(String.raw`(() => {
+  document.documentElement.style.paddingRight = "15px";
+  const box = (s) => document.querySelector(s).getBoundingClientRect();
+  return { side: box(".sidebar").right, left: box(".page-head").left,
+           right: box(".page-head").right, page: innerWidth - 15 };
+})()`);
+want(Math.abs(edge.left - edge.side) < 1 && Math.abs(edge.right - edge.page) < 1,
+  `glossary: banner runs ${edge.left} to ${edge.right}, its column ${edge.side} to ${edge.page}`);
+
 // Back to the slider for the rest.
 await send("Page.navigate", { url: `${origin}compare/` });
 await sleep(3500);
